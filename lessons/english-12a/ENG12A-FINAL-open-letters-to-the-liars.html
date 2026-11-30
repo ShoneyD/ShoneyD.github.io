@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG12A-FINAL · Open Letters to the Liars</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG12A-FINAL</p>
+  <h1 id="pagetitle">English 12A · Lesson ENG12A-FINAL</h1>
+  <p class="sub" id="pagesub">Open Letters to the Liars.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== COURSE ASSESSMENT - OPEN LETTERS TO THE LIARS ===================== -->
+  <p class="partsep" data-partsep="final">Course Assessment - Open Letters to the Liars</p>
+
+  <section class="stage" data-part="final" id="f1" data-title="Who lied, and how?">
+    <button class="donebar" onclick="LL.toggle('f1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Who lied, and how?</strong>
+      <span class="sum" id="sum-f1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Who lied, and how?</h2>
+
+      <p>This course was full of people using words to twist the truth. Here are the three you know best.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:8px">
+  <tr>
+    <td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top">
+      <strong>👁️ The Party</strong> · <em>1984</em><br>
+      • On every building: <strong>WAR IS PEACE · FREEDOM IS SLAVERY · IGNORANCE IS STRENGTH</strong><br>
+      • Winston's job: rewrite old newspapers so the Party was never wrong.<br>
+      • Party slogan: <em>"Who controls the past controls the future: who controls the present controls the past."</em>
+    </td>
+    <td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top">
+      <strong>🗡️ The Macbeths</strong> · <em>Macbeth</em><br>
+      • The witches: <em>"Fair is foul, and foul is fair."</em> Later: no man <em>"of woman born"</em> can harm him.<br>
+      • Lady Macbeth: <em>"look like th' innocent flower, / But be the serpent under 't."</em><br>
+      • Macbeth: <em>"False face must hide what the false heart doth know."</em>
+    </td>
+    <td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top">
+      <strong>🐘 The young officer</strong> · <em>Shooting an Elephant</em><br>
+      • Orwell, a police officer for the British Empire, says the man who rules others <em>"wears a mask, and his face grows to fit it."</em><br>
+      • He calls himself <em>"an absurd puppet"</em> of the crowd.<br>
+      • At the end he admits he shot the elephant <em>"solely to avoid looking a fool."</em>
+    </td>
+  </tr>
+</table>
+      <figcaption>Three liars, all quoted from texts you've read. Use these, or any other line you remember.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> What is the Party's main trick with language?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q1. What is the Party&#x27;s main trick with language?">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="saying the opposite of the truth until people stop noticing">saying the opposite of the truth until people stop noticing</option>
+          <option value="promising people more freedom than they have now">promising people more freedom than they have now</option>
+          <option value="telling outright jokes nobody takes seriously">telling outright jokes nobody takes seriously</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q1. What is the Party&#x27;s main trick with language? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+
+      <p class="q"><strong>Q2.</strong> How does that trick work on people? One sentence.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It works because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. How does that trick work on people? One sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q3.</strong> What is the witches' main trick?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q3. What is the witches&#x27; main trick?">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="telling Macbeth the truth, but only the half he wants to hear">telling Macbeth the truth, but only the half he wants to hear</option>
+          <option value="threatening Macbeth until he obeys">threatening Macbeth until he obeys</option>
+          <option value="flattering Duncan so he trusts Macbeth">flattering Duncan so he trusts Macbeth</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q3. What is the witches&#x27; main trick? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+
+      <p class="q"><strong>Q4.</strong> How does that trick work on Macbeth? One sentence.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It works on Macbeth because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. How does that trick work on Macbeth? One sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q5.</strong> Who is the young officer really lying to?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q5. Who is the young officer really lying to?">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="the crowd, about how in control the Empire is">the crowd, about how in control the Empire is</option>
+          <option value="his boss, about why the elephant had to be shot">his boss, about why the elephant had to be shot</option>
+          <option value="only himself, nobody else at all">only himself, nobody else at all</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q5. Who is the young officer really lying to? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+
+      <p class="q"><strong>Q6.</strong> How does that lie trap him? One sentence.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It traps him because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. How does that lie trap him? One sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three dropdowns picked, each with one sentence saying how that lie worked on people.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f2" data-title="Letter 1: To the Party">
+    <button class="donebar" onclick="LL.toggle('f2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Letter 1: To the Party</strong>
+      <span class="sum" id="sum-f2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Letter 1: To the Party</h2>
+
+      <figure class="dia">
+<svg viewBox="0 0 600 150" role="img" aria-label="The letter recipe as four boxes joined by arrows: one, what you said, a quote; two, what it was really doing; three, how you fooled yourselves; four, a better way to talk.">
+  <rect x="5"   y="30" width="135" height="80" rx="10" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>
+  <rect x="155" y="30" width="135" height="80" rx="10" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>
+  <rect x="305" y="30" width="135" height="80" rx="10" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>
+  <rect x="455" y="30" width="140" height="80" rx="10" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/>
+  <text x="72"  y="62" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">① You said</text>
+  <text x="72"  y="86" text-anchor="middle" font-size="12" fill="var(--soft)">a quote</text>
+  <text x="222" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">② Really</text>
+  <text x="222" y="86" text-anchor="middle" font-size="12" fill="var(--soft)">what it was doing</text>
+  <text x="372" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">③ Fooled</text>
+  <text x="372" y="86" text-anchor="middle" font-size="12" fill="var(--soft)">yourselves, how</text>
+  <text x="525" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">④ Instead</text>
+  <text x="525" y="86" text-anchor="middle" font-size="12" fill="var(--soft)">a better way to talk</text>
+  <line x1="141" y1="70" x2="150" y2="70" stroke="var(--ink)" stroke-width="3"/>
+  <line x1="291" y1="70" x2="300" y2="70" stroke="var(--ink)" stroke-width="3"/>
+  <line x1="441" y1="70" x2="450" y2="70" stroke="var(--ink)" stroke-width="3"/>
+  <text x="300" y="138" text-anchor="middle" font-size="12" fill="var(--soft)">Every letter has all four. The order is up to you. Add one fact about when or why it was written.</text>
+</svg>
+      <figcaption>The recipe for all three letters.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:8px">
+  <tr>
+    <td style="padding:12px;border:2px solid var(--soft);border-radius:10px;vertical-align:top"><strong>🕰️ When and why it was written</strong><br>Orwell published <em>1984</em> in 1949, after watching governments in Germany and the Soviet Union use propaganda and rewrite history. In Spain he had seen newspapers report battles that never happened. He wrote it as a warning.</td>
+  </tr>
+</table>
+      <figcaption>Use one fact from this card in your letter.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q7.</strong> Your letter to the Party. 5–7 sentences, all four ingredients.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Dear Party, You say \"…\" , but what you're really doing is … . You've even fooled yourselves, because … . Orwell wrote about you in 1949 because … . Instead, you should ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Your letter to the Party. 5–7 sentences, all four ingredients." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A letter of 5–7 sentences with all four recipe ingredients: a quote, what it really does, how they fool themselves, a better way to talk.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f3" data-title="Letter 2: To Macbeth and Lady Macbeth">
+    <button class="donebar" onclick="LL.toggle('f3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Letter 2: To Macbeth and Lady Macbeth</strong>
+      <span class="sum" id="sum-f3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Letter 2: To Macbeth and Lady Macbeth</h2>
+
+      <p>Some lines you studied about how they fooled <strong>themselves</strong>:</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:8px">
+  <tr>
+    <td style="width:50%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top"><strong>Macbeth</strong><br>• Before the murder: <em>"A dagger of the mind, a false creation."</em><br>• After: <em>"Will all great Neptune's ocean wash this blood / Clean from my hand?"</em></td>
+    <td style="width:50%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top"><strong>Lady Macbeth</strong><br>• After the murder: <em>"A little water clears us of this deed."</em><br>• Act III: <em>"what's done is done."</em><br>• Act V, asleep: <em>"What's done cannot be undone."</em></td>
+  </tr>
+  <tr>
+    <td colspan="2" style="padding:12px;border:2px solid var(--soft);border-radius:10px;vertical-align:top"><strong>🕰️ When and why it was written</strong><br>Shakespeare wrote <em>Macbeth</em> around 1606 for King James I, soon after the Gunpowder Plot, a failed attempt to blow up the king in 1605. At the plotters' trial people argued about <strong>equivocation</strong>: lying with words that are technically true. That's exactly how the witches talk.</td>
+  </tr>
+</table>
+      <figcaption>Self-deception on the left and right; history underneath. Use at least one from each.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q8.</strong> Your letter to Macbeth and Lady Macbeth. 5–7 sentences, all four ingredients.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Dear Macbeth and Lady Macbeth, When you said \"…\" , you were really … . You fooled yourselves when … . Shakespeare wrote this around 1606, when … . Instead, you should have ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Your letter to Macbeth and Lady Macbeth. 5–7 sentences, all four ingredients." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A letter of 5–7 sentences with all four recipe ingredients, and at least one quote from Macbeth or Lady Macbeth.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f4" data-title="Letter 3: To the young officer">
+    <button class="donebar" onclick="LL.toggle('f4')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Letter 3: To the young officer</strong>
+      <span class="sum" id="sum-f4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Letter 3: To the young officer</h2>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:8px">
+  <tr>
+    <td style="padding:12px;border:2px solid var(--soft);border-radius:10px;vertical-align:top"><strong>🕰️ When and why it was written</strong><br>Orwell was a police officer for the British Empire in Burma from 1922 to 1927. He wrote <em>Shooting an Elephant</em> in 1936, years later, after he had turned against the Empire. He's writing about the man he used to be.</td>
+  </tr>
+</table>
+      <figcaption>This time the liar and the author are the same person.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q9.</strong> Your letter to the young officer. 5–7 sentences, all four ingredients.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Dear Officer Orwell, You wore a mask when … , but what was really happening was … . You fooled yourself into thinking … , when you admit you did it \"solely to avoid looking a fool.\" Years later, in 1936, you … . Next time, ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Your letter to the young officer. 5–7 sentences, all four ingredients." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A letter of 5–7 sentences with all four recipe ingredients, written to the young Orwell.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f4')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f5" data-title="Sign-off: To all of you">
+    <button class="donebar" onclick="LL.toggle('f5')">
+      <span class="tick">&#10003;</span> <strong>Part 5 &mdash; Sign-off: To all of you</strong>
+      <span class="sum" id="sum-f5"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 5 &mdash; Sign-off: To all of you</h2>
+
+      <p>Every open letter ends by speaking to everyone at once.</p>
+
+      <p class="q"><strong>Q10.</strong> P.S. to all three of them: what do they all have in common, and what are two better ways to talk that would have saved them?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; P.S. All of you … . If you had … and … , none of this would have happened, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. P.S. to all three of them: what do they all have in common, and what are two better ways to talk that would have saved them?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>This one's meant to be hard.</strong></p>
+
+      <p class="q"><strong>Q11.</strong> Which of the three kinds of lying is most dangerous <strong>today</strong>, and where do you see it now? (No real names needed.)</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The most dangerous today is … , because now it shows up in … ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Which of the three kinds of lying is most dangerous today, and where do you see it now? (No real names needed.)" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three to four sentences of advice for all three, and the last question answered (typed or said).</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f5')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>The letter recipe and the words for it &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Open letter</td><td>A letter written TO someone but published for everyone to read. It argues a point.</td></tr>
+      <tr><td class="h">Rhetoric</td><td>Language used to persuade: slogans, flattery, insults, promises, repetition.</td></tr>
+      <tr><td class="h">Manipulate</td><td>Use words to make someone do or believe what you want, without them noticing.</td></tr>
+      <tr><td class="h">Deceive yourself</td><td>Tell yourself a story so you don't have to face what you did.</td></tr>
+      <tr><td class="h">Equivocation</td><td>Lying by saying something that is technically true. The witches are experts.</td></tr>
+      <tr><td class="h">Historical context</td><td>What was happening when the author wrote it, and why that matters.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The recipe, every letter:</strong> ① what you said (a quote) → ② what it was really doing → ③ how you fooled yourself → ④ a better way to talk.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Spelling doesn't count. You can say any sentence out loud first and type it after.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 12A · Lesson ENG12A-FINAL";
+const LESSON_ID = "ENG12A-FINAL";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "F1": "Analyze how characters and societies use language and rhetoric to twist the truth and manipulate others.",
+  "F2": "Analyze how characters use language to deceive themselves.",
+  "F3": "Connect each work to its historical context and its author's purpose.",
+  "F4": "Write an open letter that criticises their words and proposes better ways to communicate."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Session 1 · Catch up & get set", mins:3 },
+  { label:"Session 1 · Who lied, and how?", mins:15, part:"final" },
+  { label:"Session 1 · Letter 1: To the Party", mins:15, part:"final" },
+  { label:"Session 1 · Start Letter 2", mins:15, part:"final" },
+  { label:"Session 1 · Save and stop", mins:2 },
+  { label:"Session 2 · Finish Letter 2", mins:12, part:"final" },
+  { label:"Session 2 · Letter 3: To the officer", mins:15, part:"final" },
+  { label:"Session 2 · Sign-off: To all of you", mins:12, part:"final" },
+  { label:"Session 2 · Read it back & submit", mins:11 }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  final: { title: "Course Assessment - Open Letters to the Liars", sub: "Three short letters to three liars from this course, and one piece of advice for all of them.", sheet: true, outcomes: ["F1", "F2", "F3", "F4"] }
+};
+
+const REWARDS = {
+  f1:{star:"★",msg:"Evidence gathered. Three liars, three methods. Now you write to them."},
+  f2:{star:"★",msg:"Letter 1 sent. You just talked back to Big Brother."},
+  f3:{star:"★",msg:"Letter 2 sent. Two liars, one letter."},
+  f4:{star:"★",msg:"Letter 3 sent. That's the hardest one: you criticised the author himself."},
+  f5:{star:"★",msg:"Course done. You read lies from three centuries and told them how to do better."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
