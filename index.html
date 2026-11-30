@@ -1152,6 +1152,60 @@ const ITEMS = [
   },
   {
     type: 'lesson',
+    id:   'KOR1B-L02',
+    course: 'Korean 1B',
+    file: 'lessons/korean-1b/KOR1B-L02-where-things-happen.html',
+    updated: '2026-11-30',
+    title: '🗼 Where Things Happen: 에, 에서 and -고 싶어요',
+    tag: 'lesson',
+    desc: 'Intro: a two-minute review of 에 (going to, and where something is with 있어요), then 에서 for where an action happens (the test: is something happening there?), then stem + 고 싶어요 on six key verbs. All answers typed. Guided Practice: Seoul Wish List. Independent Mastery: plan one free day in Seoul in five typed sentences, each with 고 싶어요 and the right 에/에서. Homework: Journal Week: I Want To, Day 1 together.',
+    skills: 'Korean 에 vs 에서 · 있어요/없어요 location · stem + 고 싶어요 · 가다 먹다 마시다 보다 하다 만나다 · Seoul place names · polite -요 only',
+    note: 'First pass at -고 싶어요: third person (고 싶어 해요) and past (고 싶었어요) left out. 에서 taught only as place-of-action; from-a-place 에서 waits. No dropdowns: every graded answer is typed. Puzzle art reused: assets/puzzles/seoul-street.svg.',
+    height: 1700,
+    parts: [
+      { key: 'intro', label: '⭐🗼 Introduce the Concept: 에, 에서, and -고 싶어요' },
+      { file: 'activities/seoul-wish-list.html', label: '⭐📍 Guided Practice: Seoul Wish List', height: 2400 },
+      { key: 'mastery', label: '✏️🗺️ Independent Mastery: Plan your Seoul day' },
+      { key: 'homework', label: '✏️📓 Homework: Start Journal Week: I Want To' },
+      { file: 'resources/korean-journal-i-want-to.html', label: '✏️🗼 Homework: Journal Week: I Want To', height: 2050 }
+    ]
+  },
+
+  {
+    type: 'activity',
+    course: 'Korean 1B',
+    file: 'activities/seoul-wish-list.html',
+    engine: 'particles', variant: 'eoseo-want-to', version: 4, updated: '2026-11-30',
+    title: '🗼 Seoul Wish List',
+    tag: 'map, machine, tiles',
+    desc: 'A Seoul trip in three parts. Part 1: eleven sentences on a 12-place Seoul map (경복궁, 남산타워, 명동, 홍대, 한강공원 and everyday places); pick 에 (going to / being there) or 에서 (doing something there), with the place lit up as a trail, a pin or an action. Part 2: the want-to machine, six key verbs into stem + 고 싶어요 against three traps (dictionary + 싶어요, -요 form + 싶어요, 고 싶다). Part 3: five whole wishes built from tiles (any order with the verb last), then one wish of her own, typed.',
+    skills: 'Korean 에 vs 에서 · stem + 고 싶어요 · word order · 을/를 vs place markers · Seoul places · listening',
+    note: 'Rejigger of The Stakeout (particles engine, map v4): LL stages, audio, turn-in (copies unfinished parts too) and the SVG town map reused. Content-swappable: JSON block id="content" (places, eoeseo, verbs, wishes). No key stored: Part 1 computes 에/에서 from kind (go/be/do), Part 2 builds answer and traps from the dictionary form (only the -요 form is stored, as yo). Audio: scripts/voice/seoul-wish-list.json (40 clips, ElevenLabs). About 13 minutes. Paired homework: resources/korean-journal-i-want-to.html.',
+    height: 2400
+  },
+
+  {
+    type: 'resource',
+    course: 'Korean 1B',
+    file: 'resources/korean-journal-i-want-to.html',
+    updated: '2026-11-30',
+    title: '🗼 Journal Week: I Want To',
+    tag: 'paper homework',
+    desc: 'Five days of the paper Korean Journal on 에서 and -고 싶어요. Day 1 where you do things (에서), Day 2 에 vs 에서 in your room, Day 3 two things you want to do, Day 4 two questions for Sean with 어디 and 뭐, Day 5 a dream day in three lines.',
+    skills: 'Korean 에 vs 에서 · -고 싶어요 · 어디 / 뭐 questions · handwriting · dictation · spaced review',
+    note: 'Rejigger of Journal Week: Places; only the days JSON, reference card and titles changed. Audio in the shared assets/korean-journal/voice (scripts/voice/korean-journal.json, 40 new clips). Embeds: the whole week, or one day with ?part=day1 … day5.',
+    height: 2050,
+    parts: [
+      { key:'day1', label:'✏️📚 Homework: Day 1, where things happen', height: 1780 },
+      { key:'day2', label:'✏️🛏️ Homework: Day 2, 에 or 에서 in your room', height: 1780 },
+      { key:'day3', label:'✏️💭 Homework: Day 3, want to', height: 1780 },
+      { key:'day4', label:'✏️❓ Homework: Day 4, Seoul wishes and asking', height: 1800 },
+      { key:'day5', label:'✏️📓 Homework: Day 5, your own page', height: 1700 }
+    ]
+  },
+
+  {
+    type: 'lesson',
     id:   'KOR1B-L01',
     course: 'Korean 1B',
     file: 'lessons/korean-1b/KOR1B-L01-where-are-you-going.html',
