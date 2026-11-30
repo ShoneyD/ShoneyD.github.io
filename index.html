@@ -840,6 +840,24 @@ const ITEMS = [
   },
   {
     type: 'lesson',
+    id:   'ENG12A-L11',
+    course: 'English 12A',
+    file: 'lessons/english-12a/ENG12A-L11-three-floors-of-english.html',
+    updated: '2026-11-30',
+    title: '🏛️ Three Floors of English',
+    tag: 'lesson',
+    desc: 'Word origins as a diction tool, around Elizabeth I at Tilbury (1588) and Churchill’s “beaches” speech (1940). English as a three-floor building (Old English / from French / straight from Latin); cow vs. beef with its source credited; three checked triplets. Then Word Floors, and a fact-check of the popular claim that the “beaches” line is all Old English except surrender: verdict, a top-floor rewrite performed aloud, and why Churchill climbs to “odious apparatus” for the enemy.',
+    skills: 'Etymology · diction · register · author’s purpose · historical speeches · Churchill · Elizabeth I · Tilbury · vocabulary',
+    note: 'Intro + Guided Practice only; the readings and Independent Practice live in the Canvas course already. Every word history checked on etymonline.com (30 Nov 2026), and the student is told to verify on Etymonline rather than trust the page. 7 answer boxes, scaffold:high (no dropdowns).',
+    height: 1700,
+    parts: [
+      { key: 'intro', label: '⭐🏛️ Introduce the Concept: Three floors of English' },
+      { file: 'activities/word-floors-sort.html', label: '⭐🧱 Guided Practice: Word Floors', height: 1000 },
+      { key: 'guided', label: '⭐🕵️ Guided Practice: Fact-check the famous claim' }
+    ]
+  },
+  {
+    type: 'lesson',
     id:   'ENG12A-L10',
     course: 'English 12A',
     file: 'lessons/english-12a/ENG12A-L10-snow-on-the-screen.html',
@@ -1033,6 +1051,18 @@ const ITEMS = [
       { key: 'mastery',  label: 'Independent Mastery' },
       { key: 'homework', label: 'Homework' }
     ]
+  },
+  {
+    type: 'activity',
+    course: 'English',
+    file: 'activities/word-floors-sort.html',
+    engine: 'sort', variant: 'word-floors', version: 1, updated: '2026-11-30',
+    title: 'Word Floors',
+    tag: 'drag & drop',
+    desc: 'Nine words from Churchill’s “beaches” speech, sorted by how each got into English: Old English, came in from French, or straight from Latin. Three traps (streets, island, odious). Then what each floor does to a 1940 listener, with two decoys.',
+    skills: 'Etymology · diction · register · connotation · author’s purpose · Churchill',
+    note: 'Rejiggered from The Source Table: same sort engine, third content set. Text-swappable: SOURCE, QUOTES, IMPACTS and IMPACT_SLOTS at the top of the script, plus the claim banner in Stage 1. The three floors are the taxonomy and stay put. Every why-line checked on etymonline.com 30 Nov 2026; directions send the student to Etymonline to check before pressing Check it.',
+    height: 1000
   },
   {
     type: 'activity',

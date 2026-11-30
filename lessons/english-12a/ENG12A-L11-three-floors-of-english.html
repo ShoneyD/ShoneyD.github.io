@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG12A-L11 · Three Floors of English</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG12A-L11</p>
+  <h1 id="pagetitle">English 12A · Lesson 11</h1>
+  <p class="sub" id="pagesub">Three Floors of English.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Three floors of English">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Three floors of English</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Three floors of English</h2>
+
+      <p>English is a building with <strong>three floors</strong>. Every word you use came in through one of them, and each floor <em>sounds</em> different.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="flT flD" style="max-width:100%;height:auto">
+  <title id="flT">The three floors of English</title>
+  <desc id="flD">A three-floor building. Ground floor: Old English, before 1066, short and physical, example fight. Middle floor: came in from French after 1066, polished and official, example surrender. Top floor: straight from Latin or Greek, mostly 1400s to 1600s, formal and abstract, example apparatus.</desc>
+  <g font-family="inherit" text-anchor="middle">
+    <path d="M110 46 L320 8 L530 46 Z" fill="var(--line)"/>
+    <rect x="110" y="46"  width="420" height="58" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="70"  font-size="16" font-weight="bold" fill="var(--ink)">TOP · straight from Latin or Greek</text>
+    <text x="320" y="92"  font-size="14" fill="var(--soft)">1400s–1600s · formal, abstract · apparatus</text>
+    <rect x="110" y="104" width="420" height="58" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="320" y="128" font-size="16" font-weight="bold" fill="var(--ink)">MIDDLE · came in from French</text>
+    <text x="320" y="150" font-size="14" fill="var(--soft)">after 1066 · polished, official · surrender</text>
+    <rect x="110" y="162" width="420" height="58" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="320" y="186" font-size="16" font-weight="bold" fill="var(--ink)">GROUND · Old English</text>
+    <text x="320" y="208" font-size="14" fill="var(--soft)">before 1066 · short, physical · fight</text>
+  </g>
+</svg>
+      <figcaption>The higher the floor, the more formal and distant the word sounds. The lower the floor, the more it hits you in the gut.</figcaption>
+      </figure>
+
+      <p>In 1066, the Normans from France conquered England. For about 300 years, the people in charge spoke French, and ordinary people kept speaking English. That's where the middle floor comes from. Start with a guess:</p>
+
+      <p class="q"><strong>Q1.</strong> Farmers say "cow" and "pig." On a menu it's "beef" and "pork." Why would English have two words for the same animal? Guess first, then open the answer below.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Farmers say &quot;cow&quot; and &quot;pig.&quot; On a menu it&#x27;s &quot;beef&quot; and &quot;pork.&quot; Why would English have two words for the same animal? Guess first, then open the answer below." rows="3">My guess is </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; My guess is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+<details style="margin:.5rem 0 1rem;padding:.6rem .9rem;border:2px solid var(--line);border-radius:10px">
+<summary style="cursor:pointer;font-weight:bold">Open after you've guessed</summary>
+<p>After 1066, the people <em>raising</em> the animals spoke English, and the Norman lords <em>eating</em> them spoke French. So the animal kept its English name and the meat on the table got a French one: cow → <strong>beef</strong> (French <em>buef</em>), pig → <strong>pork</strong>, sheep → <strong>mutton</strong>.</p>
+<p><strong>Where this idea comes from:</strong> Sir Walter Scott made it famous in his novel <em>Ivanhoe</em> (1819). Historians say the pattern is real but tidier than real life. Don't take it on trust: look up <a href="https://www.etymonline.com/word/beef" target="_blank" rel="noopener">beef on Etymonline</a>.</p>
+</details>
+
+      <p>Here's the same idea on all three floors. Read each row from left to right and listen to how it gets colder and more formal as it climbs.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:.5rem 0 1rem">
+  <tr><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Ground (Old English)</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Middle (from French)</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Top (from Latin)</th></tr>
+  <tr><td style="padding:.5rem">rise</td><td style="padding:.5rem">mount</td><td style="padding:.5rem">ascend</td></tr>
+  <tr><td style="padding:.5rem">fear</td><td style="padding:.5rem">terror</td><td style="padding:.5rem">trepidation</td></tr>
+  <tr><td style="padding:.5rem">ask</td><td style="padding:.5rem">question</td><td style="padding:.5rem">interrogate</td></tr>
+</table>
+      <figcaption>Each row was checked on etymonline.com. "Ask a suspect" and "interrogate a suspect" mean the same thing, but they don't feel the same.</figcaption>
+      </figure>
+
+      <p>Pick <strong>one row</strong>. Write three short sentences, one for each word, where swapping in a word from another floor would sound wrong.</p>
+
+      <p class="q"><strong>Q2.</strong> Your three sentences, one per floor.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Your three sentences, one per floor." rows="3">Ground: </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Ground: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Now the part that matters for writing: <strong>the floor you choose changes how people hear you.</strong></p>
+
+      <p class="q"><strong>Q3.</strong> Which floor would you write from to (a) calm down a scared kid, (b) write a contract, or (c) rally people to fight? Pick one and explain why.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Which floor would you write from to (a) calm down a scared kid, (b) write a contract, or (c) rally people to fight? Pick one and explain why." rows="3">To ___ I&#x27;d use the ___ floor, because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; To ___ I'd use the ___ floor, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q1 answered with a guess, Q2 is three sentences (one per word), and Q3 is two sentences.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Fact-check the famous claim">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Fact-check the famous claim</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Fact-check the famous claim</h2>
+
+      <p>Here's the claim again. It turns up in books and all over the internet:</p>
+
+      <figure class="dia">
+<div style="border-left:6px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:.5rem 0 1rem">
+<strong>The claim:</strong> "In <em>we shall fight on the beaches … we shall never surrender</em>, Churchill used only plain Old English words, and saved the one French word, <em>surrender</em>, for the thing Britain would never do."
+</div>
+      <figcaption>You sorted nine of the speech's words in Word Floors. Now decide whether the claim holds up.</figcaption>
+      </figure>
+
+<p>Use what you found in Word Floors, and look up anything else on <a href="https://www.etymonline.com/" target="_blank" rel="noopener">etymonline.com</a> (it opens in a new tab). Two good ones to check: <strong>streets</strong> and <strong>beaches</strong>.</p>
+
+      <p class="q"><strong>Q4.</strong> Is the claim true, mostly true, or false? Give your verdict and use at least two words as evidence.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Is the claim true, mostly true, or false? Give your verdict and use at least two words as evidence." rows="3">The claim is ___, because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The claim is ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Now flip it. Rewrite the famous line using <strong>only top-floor words</strong>. Here's the start of one version: <em>"We shall engage the adversary upon the littoral…"</em> Keep going, or write your own. Then perform both versions out loud.</p>
+
+      <p class="q"><strong>Q5.</strong> Your top-floor version, then: which version would get a frightened listener in 1940 on their feet, and why?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Your top-floor version, then: which version would get a frightened listener in 1940 on their feet, and why?" rows="3">My version: We shall </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; My version: We shall ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>One more. When Churchill talks about <em>us</em>, he uses ground-floor words. When he describes the enemy, he climbs: "the <strong>odious apparatus</strong> of Nazi rule."</p>
+
+      <p class="q"><strong>Q6.</strong> Why would Churchill use high-floor words for the enemy and plain words for his own people? What does that say about what he wanted Britain to feel in 1940?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Why would Churchill use high-floor words for the enemy and plain words for his own people? What does that say about what he wanted Britain to feel in 1940?" rows="3">Churchill uses high-floor words for the enemy because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Churchill uses high-floor words for the enemy because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+<p><strong>Bonus, if there's time.</strong> Elizabeth I told her troops at Tilbury in 1588 that she had "the heart and stomach of a king." Look up <a href="https://www.etymonline.com/word/stomach" target="_blank" rel="noopener">stomach on Etymonline</a>: what else could it mean back then?</p>
+
+      <p class="q"><strong>Q7.</strong> Bonus: what does "stomach" really mean in Elizabeth's line, and why is that a smarter choice than it first sounds?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Bonus: what does &quot;stomach&quot; really mean in Elizabeth&#x27;s line, and why is that a smarter choice than it first sounds?" rows="3">In 1588, stomach could also mean </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; In 1588, stomach could also mean ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q4 gives a verdict with two words as evidence, Q5 has your rewrite plus 2 sentences, and Q6 is 2–3 sentences.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Words for today &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Etymology</td><td>The history of a word: where it came from and how it got into English.</td></tr>
+      <tr><td class="h">Ground floor: Old English</td><td>Words English already had before 1066. Short and physical: fight, fear, ask, hill.</td></tr>
+      <tr><td class="h">Middle floor: from French</td><td>Words that came in after the Normans conquered England in 1066. Polished and official: surrender, question, terror.</td></tr>
+      <tr><td class="h">Top floor: from Latin or Greek</td><td>Words writers and scholars borrowed straight from Latin or Greek, mostly 1400s–1600s. Formal and abstract: apparatus, interrogate, ascend.</td></tr>
+      <tr><td class="h">Diction</td><td>A writer's word choice. Picking the floor is a diction choice.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The rule:</strong> sort by the door a word came in through, the first "from ___" in its entry on etymonline.com, not by how fancy it looks.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">A robust vocabulary isn't the longest word. It's the right floor for the job.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Typos don't cost you today. You can say an answer out loud first.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 12A · Lesson 11";
+const LESSON_ID = "ENG12A-L11";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze historical texts for theme and author's purpose.",
+  "O2": "Analyze how fiction and nonfiction texts reflect the values of their time and explore universal themes.",
+  "O3": "Use proper grammar and a robust vocabulary to legitimize and support claims."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:5 },
+  { label:"Three floors of English", mins:10, part:"intro" },
+  { label:"Read Elizabeth I and Churchill", mins:10 },
+  { label:"Word Floors", mins:8 },
+  { label:"Fact-check the famous claim", mins:12, part:"guided" },
+  { label:"Start the homework together", mins:5 }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "English is a building with three floors. Every word lives on one.", sheet: true, outcomes: ["O3"] },
+  guided: { title: "Guided Practice", sub: "A famous claim about Churchill's words. You're the fact-checker.", sheet: true, outcomes: ["O1", "O2", "O3"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"You can hear the floors now. That's a skill most adults don't have."},
+  g1:{star:"★",msg:"You checked a famous claim against the record and gave a verdict. That's what historians do."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
