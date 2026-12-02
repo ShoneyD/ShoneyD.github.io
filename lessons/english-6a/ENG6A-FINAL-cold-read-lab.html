@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG6A-FINAL · Cold Read Lab</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG6A-FINAL</p>
+  <h1 id="pagetitle">English 6A · Lesson ENG6A-FINAL</h1>
+  <p class="sub" id="pagesub">Cold Read Lab.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== COURSE ASSESSMENT - COLD READ LAB ===================== -->
+  <p class="partsep" data-partsep="final">Course Assessment - Cold Read Lab</p>
+
+  <section class="stage" data-part="final" id="f0" data-title="Read both texts">
+    <button class="donebar" onclick="LL.toggle('f0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Read both texts</strong>
+      <span class="sum" id="sum-f0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Read both texts</h2>
+
+      <p>Two writers, one setting: a man alone in the snowy woods. Read both, all the way through, before you answer anything.</p>
+
+      <figure class="dia">
+<div style="padding:16px 18px;border:3px solid var(--accent);border-radius:12px;line-height:1.75">
+<strong style="font-size:1.1rem">Text A · "Stopping by Woods on a Snowy Evening"</strong><br>
+<em>a poem by Robert Frost (1923)</em><br><br>
+Whose woods these are I think I know.<br>
+His house is in the village though;<br>
+He will not see me stopping here<br>
+To watch his woods fill up with snow.<br><br>
+My little horse must think it queer<br>
+To stop without a farmhouse near<br>
+Between the woods and frozen lake<br>
+The darkest evening of the year.<br><br>
+He gives his harness bells a shake<br>
+To ask if there is some mistake.<br>
+The only other sound’s the sweep<br>
+Of easy wind and downy flake.<br><br>
+The woods are lovely, dark and deep,<br>
+But I have promises to keep,<br>
+And miles to go before I sleep,<br>
+And miles to go before I sleep.
+</div>
+      <figcaption>Text A. <em>queer</em> = strange · <em>harness bells</em> = bells on the horse's straps · <em>downy</em> = soft, like feathers.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<div style="padding:16px 18px;border:3px solid var(--accent);border-radius:12px;line-height:1.75">
+<strong style="font-size:1.1rem">Text B · from "To Build a Fire"</strong><br>
+<em>a short story by Jack London (1908), the opening, shortened</em><br><br>
+Day had broken cold and grey, exceedingly cold and grey, when the man turned aside from the main Yukon trail and climbed the high earth-bank, where a dim and little-travelled trail led eastward through the fat spruce timberland. … There was no sun nor hint of sun, though there was not a cloud in the sky. It was a clear day, and yet there seemed an intangible pall over the face of things, a subtle gloom that made the day dark …<br><br>
+He was a newcomer in the land, a chechaquo, and this was his first winter. The trouble with him was that he was without imagination. … Fifty degrees below zero meant eighty odd degrees of frost. Such fact impressed him as being cold and uncomfortable, and that was all. …<br><br>
+As he turned to go on, he spat speculatively. There was a sharp, explosive crackle that startled him. He spat again. And again, in the air, before it could fall to the snow, the spittle crackled. He knew that at fifty below spittle crackled on the snow, but this spittle had crackled in the air. Undoubtedly it was colder than fifty below—how much colder he did not know. But the temperature did not matter. …<br><br>
+He was surprised, however, at the cold. It certainly was cold, he concluded, as he rubbed his numbed nose and cheekbones with his mittened hand. He was a warm-whiskered man, but the hair on his face did not protect the high cheekbones and the eager nose that thrust itself aggressively into the frosty air.<br><br>
+At the man’s heels trotted a dog, a big native husky … The animal was depressed by the tremendous cold. It knew that it was no time for travelling. Its instinct told it a truer tale than was told to the man by the man’s judgment. …<br><br>
+<em>[Later, the man remembers some advice.]</em> The old-timer had been very serious in laying down the law that no man must travel alone in the Klondike after fifty below.
+</div>
+      <figcaption>Text B. <em>Yukon / Klondike</em> = freezing northern Canada · <em>pall</em> = a dark cover · <em>chechaquo</em> = a newcomer · <em>spat speculatively</em> = spat to test something · <em>spittle</em> = spit · <em>instinct</em> = knowing something without being taught.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q0.</strong> In one plain sentence each: what happens in Text A, and what happens in Text B?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In Text A, a man ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q0. In one plain sentence each: what happens in Text A, and what happens in Text B?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Both texts read once all the way through, and one sentence for each saying what happens.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f1" data-title="Stage 1: The research lab">
+    <button class="donebar" onclick="LL.toggle('f1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Stage 1: The research lab</strong>
+      <span class="sum" id="sum-f1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Stage 1: The research lab</h2>
+
+      <p>Text B made you curious: <strong>how can cold actually hurt a person?</strong> Time to research it.</p>
+
+      <p class="q"><strong>Q1.</strong> Write one research question about the danger of extreme cold. Make it <strong>open</strong> (not yes/no) and <strong>focused</strong> (one clear topic).</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; How ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Write one research question about the danger of extreme cold. Make it open (not yes/no) and focused (one clear topic)." placeholder="Type here…" rows="3"></textarea></div>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:8px">
+<tr>
+<td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top"><strong>Source A</strong><br>"I Survived -40!!! 🥶" A personal blog post. Writer goes by "IceMax." No date. Mostly stories about his camping trips, with lots of exclamation points.</td>
+<td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top"><strong>Source B</strong><br>"Frostbite and Hypothermia: Signs and Treatment." A health information page written by doctors at a university hospital. Updated last year. Lists sources at the bottom.</td>
+<td style="width:33%;padding:12px;border:2px solid var(--accent);border-radius:10px;vertical-align:top"><strong>Source C</strong><br>"10 Freezing Facts!" A page on a company website that sells hand warmers. A "Buy Now – 20% off!" button under every fact. Updated this year.</td>
+</tr>
+</table>
+      <figcaption>Three sources you found. Only one is the right one to trust.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> Which source is the most reliable for your research?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. Which source is the most reliable for your research?">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Source A, the personal blog">Source A, the personal blog</option>
+          <option value="Source B, the hospital health page">Source B, the hospital health page</option>
+          <option value="Source C, the hand-warmer company page">Source C, the hand-warmer company page</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q2. Which source is the most reliable for your research? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+
+      <p class="q"><strong>Q3.</strong> Why is that source the best? Give one reason it beats each of the other two.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It is the most reliable because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why is that source the best? Give one reason it beats each of the other two." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One open, focused research question; one source picked; two sentences saying why it beats the other two.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f2" data-title="Stage 2: Purpose and lesson">
+    <button class="donebar" onclick="LL.toggle('f2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Stage 2: Purpose and lesson</strong>
+      <span class="sum" id="sum-f2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Stage 2: Purpose and lesson</h2>
+
+      <p class="q"><strong>Q4.</strong> What is Jack London's purpose in Text B? Give a reason from the text.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; London wrote this to ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. What is Jack London&#x27;s purpose in Text B? Give a reason from the text." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q5.</strong> What lesson about life does Text B teach? Write it as a full sentence (not a topic), then give one quote that proves it.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The lesson is that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. What lesson about life does Text B teach? Write it as a full sentence (not a topic), then give one quote that proves it." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Jack London's purpose named with a reason, and his theme written as a full lesson sentence with one quote that supports it.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f3" data-title="Stage 3: Word choice and tone">
+    <button class="donebar" onclick="LL.toggle('f3')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Stage 3: Word choice and tone</strong>
+      <span class="sum" id="sum-f3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Stage 3: Word choice and tone</h2>
+
+      <p class="q"><strong>Q6.</strong> What is the <strong>tone</strong> of Text A (the poem)? Name one or two tone words, then copy two words from the poem that create that tone.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The tone of the poem is ___. Two words that create it are ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. What is the tone of Text A (the poem)? Name one or two tone words, then copy two words from the poem that create that tone." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q7.</strong> What is the <strong>tone</strong> of Text B (the story)? Name one or two tone words, then copy two words from the story that create that tone.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The tone of the story is ___. Two words that create it are ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. What is the tone of Text B (the story)? Name one or two tone words, then copy two words from the story that create that tone." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q8.</strong> <strong>Swap test.</strong> Pick one word from either text that carries its tone. Swap it for a word with the opposite feeling, write the new phrase, and explain how the feeling changes.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I swapped ___ for ___. Now the phrase feels ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Swap test. Pick one word from either text that carries its tone. Swap it for a word with the opposite feeling, write the new phrase, and explain how the feeling changes." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One tone word for each text with two words from the text that create it, and one word swapped with an explanation of how the feeling changed.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f4" data-title="Stage 4: Pictures and forms">
+    <button class="donebar" onclick="LL.toggle('f4')">
+      <span class="tick">&#10003;</span> <strong>Part 5 &mdash; Stage 4: Pictures and forms</strong>
+      <span class="sum" id="sum-f4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 5 &mdash; Stage 4: Pictures and forms</h2>
+
+      <p class="q"><strong>Q9.</strong> Find one example of <strong>figurative language</strong> in either text. Copy it, name the type, and explain what it makes the reader see or feel.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In Text ___, the words “___” are ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Find one example of figurative language in either text. Copy it, name the type, and explain what it makes the reader see or feel." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q10.</strong> Text A is a <strong>poem</strong> and Text B is a <strong>story</strong>. What can the poem do that the story can't, and what can the story do that the poem can't? Use these two texts.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The poem can ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Text A is a poem and Text B is a story. What can the poem do that the story can&#x27;t, and what can the story do that the poem can&#x27;t? Use these two texts." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One example of figurative language named, quoted and explained; and two sentences on what the poem form does that the story can't, and the other way round.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f4')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f5" data-title="Stage 5: Your lab report">
+    <button class="donebar" onclick="LL.toggle('f5')">
+      <span class="tick">&#10003;</span> <strong>Part 6 &mdash; Stage 5: Your lab report</strong>
+      <span class="sum" id="sum-f5"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 6 &mdash; Stage 5: Your lab report</h2>
+
+      <p>Both texts put a man alone in the snowy woods, but they feel completely different. Write a <strong>lab report paragraph</strong> comparing them.</p>
+
+      <p class="q"><strong>Q11.</strong> <strong>Plan, part 1: your hypothesis.</strong> In one sentence, what is the biggest difference (or similarity) between how the two texts show the snowy woods?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Both texts ___, but ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Plan, part 1: your hypothesis. In one sentence, what is the biggest difference (or similarity) between how the two texts show the snowy woods?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q12.</strong> <strong>Plan, part 2: your data.</strong> Copy one short quote from each text that proves your hypothesis.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Text A: “____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Plan, part 2: your data. Copy one short quote from each text that proves your hypothesis." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q13.</strong> <strong>Your paragraph.</strong> Hypothesis, both quotes, then your conclusion: what the difference shows and why it matters. No labels.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Robert Frost and Jack London both ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. Your paragraph. Hypothesis, both quotes, then your conclusion: what the difference shows and why it matters. No labels." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A short plan (your claim plus one quote from each text), then one paragraph with a claim, both quotes, and at least two sentences of explanation. No labels.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f5')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="final" id="f6" data-title="Stage 6: Card count">
+    <button class="donebar" onclick="LL.toggle('f6')">
+      <span class="tick">&#10003;</span> <strong>Part 7 &mdash; Stage 6: Card count</strong>
+      <span class="sum" id="sum-f6"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 7 &mdash; Stage 6: Card count</h2>
+
+      <p class="q"><strong>Q14.</strong> How many Help Cards did you spend, and on which questions? Where did you get stuck, and what got you unstuck?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I spent ___ cards, on ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q14. How many Help Cards did you spend, and on which questions? Where did you get stuck, and what got you unstuck?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Your card count and two honest sentences: where you got stuck, and what got you unstuck.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('f6')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Every tool from this semester, on one card &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Research question</td><td>Open (can't be answered yes/no) and focused (one clear topic). <em>How does extreme cold harm the human body?</em></td></tr>
+      <tr><td class="h">Reliable source</td><td>Has a real author or expert group, a recent date, and a purpose to <strong>inform</strong> rather than sell or show off.</td></tr>
+      <tr><td class="h">Author's purpose</td><td>Why it was written: to <strong>inform</strong>, <strong>entertain</strong>, <strong>persuade</strong>, <strong>warn</strong>, or <strong>reflect</strong>.</td></tr>
+      <tr><td class="h">Theme</td><td>A <strong>lesson sentence</strong> about life, not a topic. <em>Topic:</em> friendship. <em>Theme:</em> Real friends tell you the truth even when it hurts.</td></tr>
+      <tr><td class="h">Tone</td><td>The author's attitude or feeling, shown by word choice. Pick <strong>one or two</strong> tone words, not five.</td></tr>
+      <tr><td class="h">Swap test</td><td>Change one key word. If the feeling flips, that word was carrying the tone.</td></tr>
+      <tr><td class="h">Figurative language</td><td>Simile (like/as), metaphor, <strong>personification</strong> (a thing acting like a person), imagery, repetition.</td></tr>
+      <tr><td class="h">Form</td><td>A <strong>poem</strong> squeezes a moment into a few lines, with rhythm and repetition. <strong>Prose</strong> has room for a whole story and lots of detail.</td></tr>
+      <tr><td class="h">🔬📊💡 Lab report paragraph</td><td>Hypothesis (claim) → Data (quotes) → Conclusion (what it shows <strong>and</strong> why it matters). No labels.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Spelling doesn't lose points. You can say any answer out loud first, then type it yourself.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Questions about the directions or what a word means are free. They are not Help Cards.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 6A · Lesson ENG6A-FINAL";
+const LESSON_ID = "ENG6A-FINAL";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "F1": "Write a focused research question and judge which source is most reliable, and why. (Unit 1)",
+  "F2": "Identify an author's purpose and state a theme as a lesson, backed by a quote. (Unit 2)",
+  "F3": "Explain how word choice and figurative language create tone. (Unit 3)",
+  "F4": "Explain how a text's form (poem or prose) shapes what it can do. (Unit 3)",
+  "F5": "Write a compare-and-contrast paragraph with a claim, evidence from both texts, and explanation in my own words. (Units 2–3)"
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Session 1 · Catch up & get set", mins:3 },
+  { label:"Session 1 · Read both texts", mins:12, part:"final" },
+  { label:"Session 1 · Stage 1: The research lab", mins:10, part:"final" },
+  { label:"Session 1 · Stage 2: Purpose and lesson", mins:12, part:"final" },
+  { label:"Session 1 · Stage 3: Word choice and tone", mins:13, part:"final" },
+  { label:"Session 2 · Catch up & reread", mins:5 },
+  { label:"Session 2 · Stage 4: Pictures and forms", mins:12, part:"final" },
+  { label:"Session 2 · Stage 5: Your lab report", mins:25, part:"final" },
+  { label:"Session 2 · Stage 6: Card count & submit", mins:8, part:"final" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  final: { title: "Course Assessment - Cold Read Lab", sub: "Two snowy woods, two writers, two very different moods. Show everything you learned this semester on texts you've never seen.", sheet: true, outcomes: ["F1", "F2", "F3", "F4", "F5"] }
+};
+
+const REWARDS = {
+  f0:{star:"★",msg:"Both texts read. You've already done the hardest part of a cold read: not panicking."},
+  f1:{star:"★",msg:"Research question set and sources judged. Unit 1, done on new material."},
+  f2:{star:"★",msg:"Purpose and theme, backed with evidence. That's Unit 2 on a text you'd never seen."},
+  f3:{star:"★",msg:"Two tones found and the swap test run. You think like a writer now."},
+  f4:{star:"★",msg:"Figurative language and form explained. Every Unit 3 tool, used."},
+  f5:{star:"★",msg:"A full compare-and-contrast paragraph, in your own words, on texts you'd never seen. That's the whole course."},
+  f6:{star:"★",msg:"Lab complete. Look at what you did with the cards you had left."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
