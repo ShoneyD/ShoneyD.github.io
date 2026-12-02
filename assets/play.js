@@ -46,6 +46,8 @@
     '.model-body p{margin:.3rem 0}',
     '.pl-seed{font:inherit;font-size:.92rem;cursor:pointer;margin:0 0 .5rem;padding:.4rem .8rem;border-radius:8px;border:1px solid var(--accent-line,#2b5a72);background:var(--accent-soft,#16303d);color:var(--ink,#f3f5f8)}',
     '.pl-seed[disabled]{opacity:.55;cursor:default}',
+    '.pl-said{font:inherit;font-size:.95rem;cursor:pointer;margin:0 0 .5rem;padding:.45rem .9rem;border-radius:8px;border:2px solid var(--accent-line,#2b5a72);background:var(--accent-soft,#16303d);color:var(--ink,#f3f5f8)}',
+    '.pl-said.on{border-color:var(--calm-line,#2a5c44);background:var(--calm-soft,#123123);color:var(--calm,#5ecb92);cursor:default}',
     '.pl-sound{font:inherit;font-size:.85rem;cursor:pointer;margin:.4rem 0 0;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--line,#2e343d);background:var(--card,#1d2128);color:var(--soft,#c5cdd8)}',
     /* --- shape: case --- */
     '.shape-case .stage-body h2 .pl-file{display:inline-block;font-family:var(--font-mono,monospace);font-size:.72rem;letter-spacing:.12em;padding:.15rem .55rem;margin-right:.6rem;border-radius:6px 6px 0 0;background:var(--warn-soft,#38290f);border:1px solid var(--warn-line,#6b5124);color:var(--warn,#e8a94e);vertical-align:middle}',
@@ -111,13 +113,15 @@
   }
   /* quiet on purpose: cues, not fanfare */
   var CUE = {
-    tick:   function () { tone(880, 0, .09, .05, 'triangle'); },
+    /* a box answered: a tiny two-note rise, the little sibling of the part-finished chime */
+    tick:   function () { tone(784, 0, .12, .035, 'sine'); tone(1175, .06, .18, .035, 'sine'); },
     yes:    function () { tone(659, 0, .14, .06); tone(988, .08, .2, .06); },
     hmm:    function () { tone(330, 0, .22, .05, 'triangle'); tone(294, .12, .25, .04, 'triangle'); },
     unlock: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .06, .3, .04); }); },
     seed:   function () { [392, 523, 659].forEach(function (f, i) { tone(f, i * .05, .18, .045, 'triangle'); }); },
-    stamp:  function () { tone(110, 0, .18, .09, 'square'); tone(220, .02, .12, .04, 'triangle');
-                          [523, 659, 784].forEach(function (f) { tone(f, .2, .6, .035); }); }
+    /* a part finished: a short, bright rising chime (was a low square thud that read as an error) */
+    stamp:  function () { [523, 659, 784].forEach(function (f, i) { tone(f, i * .07, .22, .045, 'sine'); });
+                          tone(1047, .21, .45, .05, 'sine'); tone(1568, .23, .35, .018, 'sine'); }
   };
   function cue(name) { if (on && Date.now() - lastGesture < 2500 && CUE[name]) CUE[name](); }
 
@@ -227,7 +231,8 @@
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i], b = m.querySelector('.model-btn'), body = m.querySelector('.model-body');
       if (!body.hidden) continue;
-      var f = fieldAbove(m), len = f ? String(f.value).trim().length : 0;
+      var f = fieldAbove(m), o = f ? own(f) : '', d = f ? String(f.defaultValue || '').trim() : '';
+      var len = !o ? 0 : (d && o.indexOf(d) === 0 ? o.length - d.length : o.length);   /* the starter doesn't count */
       var ready = len >= MIN;
       b.disabled = !ready;
       b.textContent = ready ? '🔓 Lock in my answer — show me a model' : 'Write yours first — then unlock a model';
@@ -256,13 +261,13 @@
       }
       function refresh() {
         var has = parts().length;
-        if (String(ta.value).trim()) { b.disabled = true; b.textContent = '✍️ Started — keep building'; }
+        if (own(ta)) { b.disabled = true; b.textContent = '✍️ Started — keep building'; }
         else if (!has) { b.disabled = true; b.textContent = '✨ Your earlier sentences will be ready to drop in here'; }
         else { b.disabled = false; b.textContent = '✨ Drop my sentences in to start (' + has + ' ready)'; }
       }
       b._refresh = refresh; refresh();
       b.addEventListener('click', function () {
-        if (String(ta.value).trim()) return;
+        if (own(ta)) return;
         ta.value = parts().join(' ');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
         ta.focus(); cue('seed'); refresh();
@@ -315,11 +320,45 @@
     for (var k2 = 0; k2 < stages.length; k2++) mo.observe(stages[k2], { attributes: true, attributeFilter: ['class'] });
   }
 
+  /* -------------------------------------------------------------- said */
+  /* input[data-said]: the out-loud step. One tap fills "Answered out loud";
+     the student can also type their own words. Writes like seed: only an
+     empty box, then a bubbling input event so the normal save path runs. */
+  var SAID = 'Answered out loud';
+  function setupSaid() {
+    var ins = document.querySelectorAll('input[data-said]');
+    for (var i = 0; i < ins.length; i++) (function (inp) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pl-said';
+      inp.parentNode.insertBefore(b, inp);
+      function refresh() {
+        var v = String(inp.value).trim();
+        b.textContent = v ? '✅ ' + (v === SAID ? SAID : 'Done') : '🎙️ Tap: ' + SAID;
+        b.classList.toggle('on', !!v);
+      }
+      inp._saidRefresh = refresh; refresh();
+      b.addEventListener('click', function () {
+        if (String(inp.value).trim()) return;
+        inp.value = SAID;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+        cue('tick'); refresh();
+        try { inp.focus({ preventScroll: true }); inp.blur(); } catch (e) {}
+      });
+      inp.addEventListener('input', refresh);
+    })(ins[i]);
+  }
+  function refreshSaid() {
+    var ins = document.querySelectorAll('input[data-said]');
+    for (var i = 0; i < ins.length; i++) if (ins[i]._saidRefresh) ins[i]._saidRefresh();
+  }
+
   /* --------------------------------------------------------------- cap */
   /* A word budget, never a wall: typing is never blocked, the value never
      touched. Under the soft budget the bar fills; past it, amber; at the hard
      limit, red, and the glow grows with every extra word. */
   /* blanks (___) left from a starter are not words */
+  function own(el) { var v = String(el && el.value || '').trim(), d = String(el && el.defaultValue || '').trim(); return (d && v === d) ? '' : v; }
   function words(t) { return String(t || '').trim().split(/\s+/).filter(function (w) { return w && !/^_+[.,;:!?]*$/.test(w); }).length; }
   function setupCaps() {
     var ts = document.querySelectorAll('textarea[data-cap][data-capmax]');
@@ -375,15 +414,15 @@
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t && t.tagName === 'SELECT') onSelect(t);
-    else if (t && t.matches && t.matches('textarea[data-q], input[data-q]') && String(t.value).trim()) cue('tick');
+    else if (t && t.matches && t.matches('textarea[data-q], input[data-q]') && own(t)) cue('tick');
     refreshEchoes(true); refreshModels(); refreshSeeds();
   });
 
   function init() {
-    soundButton(); setupShape(); setupSeeds(); setupCaps();
+    soundButton(); setupShape(); setupSeeds(); setupCaps(); setupSaid();
     refreshEchoes(false); refreshModels();
     /* student.js restores values without firing events; catch up cheaply */
-    setInterval(function () { refreshEchoes(false); refreshModels(); refreshSeeds(); refreshCaps(); }, 1200);
+    setInterval(function () { refreshEchoes(false); refreshModels(); refreshSeeds(); refreshCaps(); refreshSaid(); }, 1200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

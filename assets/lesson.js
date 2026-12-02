@@ -82,6 +82,13 @@ function renderAgenda(){
 }
 
 /* ================= engine ================= */
+/* A box holding only its sentence starter (the text it was rendered with)
+   is not answered yet. Saving and Copy still keep whatever is in the box. */
+function ownWords(el){
+  const v = String(el.value || '').trim(); if (!v) return '';
+  const d = String(el.defaultValue || '').trim();
+  return (d && v === d) ? '' : v;
+}
 const LL = {
   extra: {}, summary: {}, done: new Set(),
   /* When the student last clicked, tapped or pressed a key in this page.
@@ -118,7 +125,7 @@ const LL = {
     const sum = document.getElementById('sum-' + id);
     if (!sum) return;
     const fields = [...document.getElementById(id).querySelectorAll('[data-q]:not([data-writein])')];
-    const blanks = fields.filter(el => !el.value.trim()).length;
+    const blanks = fields.filter(el => !ownWords(el)).length;
     if (blanks) sum.textContent = blanks + ' left blank — tap to finish';
     else if (LL.summary[id]) sum.textContent = LL.summary[id];
     else if (fields.length) sum.textContent = fields.length + (fields.length === 1 ? ' answer saved' : ' answers saved');

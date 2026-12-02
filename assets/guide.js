@@ -167,13 +167,20 @@
   function field(q)   { return q.querySelector('textarea[data-q], input[data-q], select[data-q]'); }
   /* a dropdown on "None of these" counts only once the write-in has words */
   function writeinOf(f) { var b = f.closest && f.closest('.abox'); return b && b.querySelector('[data-writein]'); }
+  /* The student's own words: a box holding only its sentence starter (the
+     text it was rendered with) is NOT answered yet (Sean, 2 Dec 2026). */
+  function own(el) {
+    var v = String(el && el.value || '').trim(); if (!v) return '';
+    var d = String(el.defaultValue || '').trim();
+    return (d && v === d) ? '' : v;
+  }
   function filledEl(f){
     if (!f) return false;
     if (f.tagName === 'SELECT') {
       var o = f.options[f.selectedIndex];
-      if (o && o.hasAttribute('data-other')) { var w = writeinOf(f); return !!(w && w.value.trim()); }
+      if (o && o.hasAttribute('data-other')) { var w = writeinOf(f); return !!(w && own(w)); }
     }
-    return !!String(f.value).trim();
+    return !!own(f);
   }
   function filled(q)  { return filledEl(field(q)); }
   var anchor = null, glideId = 0;
@@ -523,7 +530,9 @@
         flying = true;
         if (miss === 0 && !P.won) {                      /* the last piece: held for the finale */
           P.last = i;
-          flyPiece(stage, i, function (far) { if (P.seen || P.queued) finale(stage, !far); });
+          /* remember that it already flew home, so a later finale (when the
+             puzzle scrolls into view) doesn't animate it in a second time */
+          flyPiece(stage, i, function (far) { P.landedLast = !far; if (P.seen || P.queued) finale(stage, !far); });
           return;
         }
         flyPiece(stage, i, function () {
@@ -531,7 +540,7 @@
           pc.classList.add('gd-in'); restart(pc, 'gd-pop');
         });
       }
-      if (!on) { pc.classList.remove('gd-in', 'gd-pop', 'gd-final'); }
+      if (!on) { pc.classList.remove('gd-in', 'gd-pop', 'gd-final'); if (P.last === i) P.landedLast = false; }
     });
     if (miss > 0) { P.won = false; P.frame.classList.remove('gd-win'); }
     if (quiet && miss === 0) P.won = true;
@@ -580,6 +589,7 @@
     var i = P.last >= 0 ? P.last : P.pcs.length - 1;
     var pc = P.pcs[i];
     if (pc._gdFly) return;                               /* still in the air: its landing calls back */
+    if (landed === undefined) landed = !!P.landedLast;   /* it already flew in: just click home (one-piece puzzles) */
     P.won = true;
     P.pcs.forEach(function (p, k) { if (k !== i) p.classList.add('gd-in'); });
     pc.classList.add('gd-in');
@@ -857,7 +867,7 @@
     if (t.tagName === 'SELECT' || !t.dataset || t.dataset.q === undefined) return;
     var hit = stepOf(t);
     if (hit) syncPuzzle(hit.stage);
-    if (!String(t.value).trim() || !hit) return;
+    if (!own(t) || !hit) return;
     var to = e.relatedTarget;
     if (to && hit.s.el.contains(to)) return;             /* still inside this question (keys, stems) */
     /* let a click on another question land first; it may set its own current */
