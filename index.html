@@ -877,6 +877,24 @@ const ITEMS = [
   },
   {
     type: 'lesson',
+    id:   'ENG11A-L07',
+    course: 'English 11A',
+    file: 'lessons/english-11a/ENG11A-L07-signals-in-the-dust.html',
+    updated: '2026-12-02',
+    title: '📡 Signals in the Dust',
+    tag: 'lesson (practice + mastery)',
+    desc: 'Analyze the impact of figurative language (symbolism, metaphor, personification) to develop tone and theme, alongside The Grapes of Wrath ch. 1\u20134. The Signal runs the device \u2192 tone \u2192 theme chain on five original images from five worlds; Guided Practice follows one original deep-sea scene (a personifying ocean, a postcard symbol) to a theme; Independent Mastery is two doors on Steinbeck\u2019s own pages: the ch. 3 turtle as a symbol, or any image from ch. 1\u20134, plus a flatten-it rewrite.',
+    skills: 'Figurative language \u00b7 symbolism \u00b7 metaphor \u00b7 personification \u00b7 tone \u00b7 theme \u00b7 The Grapes of Wrath',
+    note: 'Course Lesson 7/20, practice and mastery only (the course supplies the intro). Grapes is in copyright, so the page prints none of it: all passages are original, and the student reads Grapes from his own copy. Nothing past ch. 4. 8 answer boxes.',
+    height: 1700,
+    parts: [
+      { file: 'activities/the-signal.html', label: '⭐📡 Guided Practice: The Signal', height: 1150 },
+      { key: 'guided', label: '⭐🌊 Guided Practice: Four thousand meters down' },
+      { key: 'mastery', label: '✏️🐢 Independent Mastery: Your call: the turtle, or your pick' }
+    ]
+  },
+  {
+    type: 'lesson',
     id:   'ENG12A-L10',
     course: 'English 12A',
     file: 'lessons/english-12a/ENG12A-L10-snow-on-the-screen.html',
@@ -1062,6 +1080,18 @@ const ITEMS = [
     skills: 'Tone \u00b7 word choice \u00b7 diction \u00b7 connotation \u00b7 author\u2019s attitude \u00b7 grades 5\u20138',
     note: 'Rejigger of The Tell (chain engine) with one engine change, hence v2: Part 2 is tap-the-word (chips drawn from the passage) and Part 3 is a live single-word swap. Generic, so no text needs to be read first. Text-swappable: MOVES (the four tones) and LINES (text with one {w} slot, key, tone, chips, target, swaps mapped to a tone or flat, three why lines). Swap distractors teach the near-misses: one keeps the same tone, one goes flat. A console check warns if a passage has anything other than exactly one swap hitting its target. Writing is two short boxes, with a type-or-say line. Everything shuffles on load. About 15 minutes.',
     height: 1300
+  },
+  {
+    type: 'activity',
+    course: 'English',
+    file: 'activities/the-signal.html',
+    engine: 'chain', variant: 'figurative-tone-theme', version: 1, updated: '2026-12-02',
+    title: 'The Signal',
+    tag: 'tap to sort',
+    desc: 'Five original images from five worlds (a dust storm, an esports final, a crashed starship, a frontier town, an empty pool) walked through the same three links: name the device (symbol, metaphor, personification, simile), feel the tone it creates, name the theme it points at. Then the student writes their own image, and flattens it to show what the figurative language was doing.',
+    skills: 'Figurative language \u00b7 symbolism \u00b7 metaphor \u00b7 personification \u00b7 tone \u00b7 theme \u00b7 grades 9\u201312',
+    note: 'Rejigger of The Tell (same chain engine, no engine change). Text-swappable: MOVES (here, the four devices), THEMES, LINES and DECOYS at the top of the script. Simile sits in the device set as the near-miss for metaphor; the three decoy tones are near-misses for specific lines. All five lines are original (Grapes of Wrath is in copyright), so it is generic and needs no reading first. The empty-pool line accepts Stubborn hope or Under pressure in Part 3. Everything shuffles on load. About 15 minutes.',
+    height: 1150
   },
   {
     type: 'activity',
