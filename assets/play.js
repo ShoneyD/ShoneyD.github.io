@@ -8,11 +8,11 @@
  * normal save path runs.
  *
  *   echo    .echo-card[data-echo=name] shows the live text of [data-name=name]
- *   worked  select[data-right] + .worked: a wrong pick opens the worked example
+ *   wrong   select[data-right] + .worked[data-for]: each wrong pick opens ITS feedback + hint
  *   model   .model: unlocks once the box above has a real attempt in it
  *   seed    textarea[data-seed="a|b"]: a button drops those answers in to start
  *   sound   tiny synthesized cues (no files, no network); mute toggle, remembered
- *   shape   SHAPE = 'case': stages become case files, finished ones get stamped
+ *   shape   SHAPE = case | heist | trial | workshop: named, numbered stages; finished ones stamped
  */
 (function () {
   'use strict';
@@ -32,6 +32,7 @@
     '.worked .lab{color:var(--accent,#6fbde3);font-weight:700;margin:0 0 .35rem}',
     '.worked p{margin:.35rem 0}',
     '.worked .worked-try{font-weight:700;color:var(--accent,#6fbde3)}',
+    '.worked .worked-hint{margin-top:.5rem}',
     '.model{margin:.5rem 0 1rem}',
     '.model-btn{font:inherit;cursor:pointer}',
     '.model-btn[disabled]{opacity:.55;cursor:not-allowed}',
@@ -48,6 +49,14 @@
     '.pl-stamp{display:inline-block;margin-left:.7rem;font-family:var(--font-mono,monospace);font-weight:700;font-size:.78rem;letter-spacing:.2em;color:var(--alert,#ff6b6b);border:2px solid var(--alert,#ff6b6b);border-radius:4px;padding:.05rem .45rem;transform:rotate(-6deg)}',
     '.pl-stamp.slam{animation:plSlam .45s cubic-bezier(.2,1.6,.4,1)}',
     '@keyframes plSlam{0%{transform:rotate(-6deg) scale(2.4);opacity:0}100%{transform:rotate(-6deg) scale(1);opacity:1}}',
+    '.pl-s-heist .stage-body h2 .pl-file{background:var(--accent-soft,#16303d);border-color:var(--accent-line,#2b5a72);color:var(--accent,#6fbde3)}',
+    '.pl-s-heist .stage.active .stage-body{border-top-color:var(--accent-line,#2b5a72)}',
+    '.pl-s-heist .pl-stamp{color:var(--accent,#6fbde3);border-color:var(--accent,#6fbde3)}',
+    '.pl-s-trial .stage-body h2 .pl-file{background:var(--card,#1d2128);border-color:var(--alert,#ff6b6b);color:var(--alert,#ff6b6b)}',
+    '.pl-s-trial .stage.active .stage-body{border-top-color:var(--alert,#ff6b6b)}',
+    '.pl-s-workshop .stage-body h2 .pl-file{background:var(--calm-soft,#123123);border-color:var(--calm-line,#2a5c44);color:var(--calm,#5ecb92)}',
+    '.pl-s-workshop .stage.active .stage-body{border-top-color:var(--calm-line,#2a5c44)}',
+    '.pl-s-workshop .pl-stamp{color:var(--calm,#5ecb92);border-color:var(--calm,#5ecb92)}',
     '@media (prefers-reduced-motion: reduce){.echo-card.pulse,.pl-stamp.slam{animation:none}}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -157,16 +166,25 @@
   }
 
   /* ------------------------------------------------------------ worked */
+  /* djb2 base 36, same as render_lesson.py tag_hash(): the right pick is
+     recognised without the page spelling it out. */
+  function tagHash(t) {
+    t = String(t).trim(); var h = 5381;
+    for (var i = 0; i < t.length; i++) h = (((h * 33) >>> 0) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  /* Each wrong option has its own feedback (why THAT pick misses + a hint);
+     only the one for the pick made opens. Never reveals the answer. */
   function onSelect(sel) {
     var right = sel.getAttribute('data-right'); if (right === null) return;
-    var box = sel.closest('.abox'), w = null, n = box && box.nextElementSibling;
-    while (n && !n.matches('p.q')) { if (n.matches('.worked')) { w = n; break; } n = n.nextElementSibling; }
-    if (!w) return;
+    var box = sel.closest('.abox'), all = [], n = box && box.nextElementSibling;
+    while (n && !n.matches('p.q')) { if (n.matches('.worked')) all.push(n); n = n.nextElementSibling; }
+    all.forEach(function (w) { w.hidden = true; });
     var opt = sel.options[sel.selectedIndex];
-    var other = opt && opt.hasAttribute('data-other');
-    if (!sel.value || other) { w.hidden = true; return; }
-    if (sel.value === right) { w.hidden = true; cue('yes'); }
-    else { w.hidden = false; cue('hmm'); }
+    if (!sel.value || (opt && opt.hasAttribute('data-other'))) return;
+    if (tagHash(sel.value) === right) { cue('yes'); return; }
+    for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-for') === sel.value) { all[i].hidden = false; break; }
+    cue('hmm');
   }
 
   /* ------------------------------------------------------------- model */
@@ -233,24 +251,35 @@
   }
 
   /* ------------------------------------------------------------- shape */
+  /* Each shape is a frame, not new content: the author writes the thinking
+     (a case reopened, rooms that need a key, two sides then a verdict, one
+     draft improved stage by stage). The frame names the stages and stamps
+     the finished ones, so the routine stays and the feel changes. */
+  var SHAPES = {
+    case:     { tab: function (n) { return 'CASE FILE ' + pad(n); }, stamp: 'FILED',     cls: 'pl-s-case' },
+    heist:    { tab: function (n) { return 'ROOM ' + pad(n); },      stamp: '🔓 CRACKED', cls: 'pl-s-heist' },
+    trial:    { tab: function (n) { return 'SESSION ' + pad(n); },   stamp: 'ON RECORD', cls: 'pl-s-trial' },
+    workshop: { tab: function (n) { return 'DRAFT v' + n; },         stamp: 'SAVED ✓',   cls: 'pl-s-workshop' }
+  };
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
   function setupShape() {
-    if (SHAPE_NOW !== 'case') return;
-    document.body.classList.add('shape-case');
+    var S = SHAPES[SHAPE_NOW]; if (!S) return;
+    document.body.classList.add('shape-case', S.cls);   /* shape-case = the shared frame styles */
     var stages = document.querySelectorAll('section.stage'), n = 0;
     for (var i = 0; i < stages.length; i++) {
-      /* number only this part's files (Canvas shows one ?part= at a time); not the turn-in */
+      /* number only this part's stages (Canvas shows one ?part= at a time); not the turn-in */
       if (stages[i].hidden || stages[i].id === 'turnin') continue;
       var h = stages[i].querySelector('.stage-body h2'); if (!h) continue;
       n += 1;
       var tab = document.createElement('span');
-      tab.className = 'pl-file'; tab.textContent = 'CASE FILE ' + (n < 10 ? '0' + n : n);
+      tab.className = 'pl-file'; tab.textContent = S.tab(n);
       h.insertBefore(tab, h.firstChild);
     }
     function stamp(s, slam) {
       var bar = s.querySelector('.donebar'); if (!bar || bar.querySelector('.pl-stamp')) return;
       var k = document.createElement('span'); k.className = 'pl-stamp' + (slam && !reduce ? ' slam' : '');
-      k.textContent = 'FILED'; bar.appendChild(k);
-      if (slam) cue('stamp');
+      k.textContent = S.stamp; bar.appendChild(k);
+      if (slam) cue(SHAPE_NOW === 'heist' ? 'unlock' : 'stamp');
     }
     for (var j = 0; j < stages.length; j++) if (stages[j].classList.contains('done')) stamp(stages[j], false);
     var mo = new MutationObserver(function (list) {

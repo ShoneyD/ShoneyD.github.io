@@ -138,6 +138,14 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
         font-weight:600 }
 
 .scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
 </style>
 </head>
 <body>
@@ -195,7 +203,7 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
 
       <p class="q"><strong>Q1.</strong> Which of these is a theme?</p>
       <div class="abox"><p class="lab">My answer</p>
-        <select data-q="Q1. Which of these is a theme?" data-right="Power that runs on fear never lasts">
+        <select data-q="Q1. Which of these is a theme?" data-right="7zz4ob">
           <option value="">&mdash; pick one &mdash;</option>
           <option value="Lonely and eerie">Lonely and eerie</option>
           <option value="The speaker sounds mocking">The speaker sounds mocking</option>
@@ -204,12 +212,23 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
           <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
         </select>
         <input type="text" class="writein" data-writein autocomplete="off" data-q="Q1. Which of these is a theme? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
-      <div class="worked" data-worked hidden>
-        <p class="lab">Not quite &mdash; let's walk through it together</p>
-        <p>"Lonely and eerie" is how a reader feels, so it's a <strong>mood</strong>. "The speaker sounds mocking" is the writer's attitude, so it's a <strong>tone</strong>.</p>
-        <p>"Pride" is the trap. It's a <strong>topic</strong>: one word, nothing to argue with. Ask <em>"what about pride?"</em> and you get closer to a theme: "Pride makes people forget they can fall."</p>
-        <p>Only one option is a full sentence that says something about life, and someone could argue back at it. That's the theme.</p>
-        <p class="worked-try">Now pick again &uarr;</p>
+      <div class="worked" data-for="Lonely and eerie" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That's how a reader <em>feels</em> when reading, so it's a <strong>mood</strong>. A theme isn't a feeling.</p>
+        <p class="worked-hint"><strong>Hint:</strong> A theme is a message about life, written as a full sentence someone could argue with. Which option makes a claim?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="The speaker sounds mocking" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That describes the writer's <em>attitude</em>, so it's a <strong>tone</strong>. It tells you how the poem sounds, not what it says about life.</p>
+        <p class="worked-hint"><strong>Hint:</strong> A theme should still make sense outside this poem, as a lesson about people or power.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Pride" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good instinct: pride really is in this poem. But one word is a <strong>topic</strong>. There's nothing to argue with yet.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask yourself "what about pride?" A theme answers that in a full sentence.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
       </div>
 
       <p>Now say <strong>why</strong> in your own words.</p>
@@ -332,7 +351,7 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
         <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
       </div>
       <div class="abox"><p class="lab">My answer</p>
-        <select data-q="Q4. Knowing this, who would readers in 1818 picture when they read &quot;King of Kings&quot;?" data-right="Rulers of their own time, like Napoleon">
+        <select data-q="Q4. Knowing this, who would readers in 1818 picture when they read &quot;King of Kings&quot;?" data-right="jbejwd">
           <option value="">&mdash; pick one &mdash;</option>
           <option value="Only the ancient pharaoh: the poem is about Egypt, not their world">Only the ancient pharaoh: the poem is about Egypt, not their world</option>
           <option value="Rulers of their own time, like Napoleon">Rulers of their own time, like Napoleon</option>
@@ -341,12 +360,23 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
           <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
         </select>
         <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. Knowing this, who would readers in 1818 picture when they read &quot;King of Kings&quot;? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
-      <div class="worked" data-worked hidden>
-        <p class="lab">Not quite &mdash; let's walk through it together</p>
-        <p>The poem never names a modern ruler, so "only the pharaoh" looks safe. But readers bring their own news to a poem.</p>
-        <p>In 1818, everyone had just watched a man call himself emperor of Europe and then lose it all. A poem about a self-crowned "King of Kings" whose empire is now sand would make them think of <strong>him</strong>.</p>
-        <p>"Sculptors" is a real idea in the poem (the sculptor's work survives), but it isn't what <em>this</em> file points to. Context should change <em>who</em> the poem seems to be about.</p>
-        <p class="worked-try">Now pick again &uarr;</p>
+      <div class="worked" data-for="Only the ancient pharaoh: the poem is about Egypt, not their world" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The poem is set in Egypt, true. But this case file is about what readers in 1818 had just lived through, and readers bring their own news to a poem.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Reread Case file 1 and ask: who, in 1818, had just lost an empire?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Shelley himself, worried about being forgotten" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Nothing in Case file 1 is about Shelley's own fame, so this pick isn't using the evidence in front of you.</p>
+        <p class="worked-hint"><strong>Hint:</strong> The file is all about rulers. Which choice connects the poem to the people in the file?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Sculptors, because art outlasts the kings it shows" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That's a real idea in the poem: the sculptor's work outlasts the king. But this file is about the news of 1817, not about art.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Pick the option that uses what you just read in Case file 1.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
       </div>
 
       <p>Now prove it. Use <strong>one fact</strong> from the file and <strong>one word or phrase</strong> from the poem.</p>
@@ -393,7 +423,7 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
         <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
       </div>
       <div class="abox"><p class="lab">My answer</p>
-        <select data-q="Q6. What does Shelley&#x27;s change do to the king&#x27;s boast?" data-right="It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone">
+        <select data-q="Q6. What does Shelley&#x27;s change do to the king&#x27;s boast?" data-right="1w78z4w">
           <option value="">&mdash; pick one &mdash;</option>
           <option value="Nothing much: he shortened it so it would rhyme">Nothing much: he shortened it so it would rhyme</option>
           <option value="It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone">It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone</option>
@@ -402,12 +432,23 @@ details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
           <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
         </select>
         <input type="text" class="writein" data-writein autocomplete="off" data-q="Q6. What does Shelley&#x27;s change do to the king&#x27;s boast? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
-      <div class="worked" data-worked hidden>
-        <p class="lab">Not quite &mdash; let's walk through it together</p>
-        <p>Poets do cut words to fit a rhyme, so that answer is tempting. But check what the change <em>does</em>.</p>
-        <p>The king says: look at my Works and despair, because you'll never beat them. Then the next line says: <strong>"Nothing beside remains."</strong></p>
-        <p>So the person who should despair now is the king. His boast points at an empty desert. When words mean the opposite of what the speaker intended, that's <strong>irony</strong>, and the joke is on the tyrant.</p>
-        <p class="worked-try">Now pick again &uarr;</p>
+      <div class="worked" data-for="Nothing much: he shortened it so it would rhyme" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Fair guess, because poets do trim words to fit a rhyme. But the words themselves changed: "outdo me" became "despair," and right after it comes "Nothing beside remains." That changes the meaning.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Read the boast, then the very next line. What does the king tell the mighty to look at, and what's actually there?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="It makes the king sound humble and sorry" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Read the boast again: "Look on my Works, ye Mighty, and despair!" A humble, sorry king wouldn't tell powerful people to give up hope.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Once you read the line after the boast, who ends up looking silly?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="It translates the Greek more accurately" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Shelley didn't stick closer to the original. He added "despair" and dropped "outdo me," so his version is further from it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Skip the question of accuracy and ask what the change <em>does</em> to how the king comes across.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
       </div>
 
       <p class="q"><strong>Q7.</strong> What does the change make the king look like, and why?</p>

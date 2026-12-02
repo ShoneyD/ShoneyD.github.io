@@ -60,10 +60,10 @@
 
 :root[data-theme="light"]{
   --bg:#faf8f5; --card:#fffdfa; --field:#ffffff; --ink:#22252a; --soft:#555a63;
-  --line:#e2ddd4; --field-line:var(--field-line); --on-accent:#ffffff;
-  --accent:#2f6f8f; --accent-soft:#e8f1f6; --accent-line:var(--accent-line);
-  --calm:#2e7d5b; --calm-soft:#e6f3ec; --calm-line:var(--calm-line);
-  --warn:#a8641b; --warn-soft:#fbf0e2; --warn-line:var(--warn-line);
+  --line:#e2ddd4; --field-line:#c3bbae; --on-accent:#ffffff;
+  --accent:#2f6f8f; --accent-soft:#e8f1f6; --accent-line:#a9c9db;
+  --calm:#2e7d5b; --calm-soft:#e6f3ec; --calm-line:#a8d3bb;
+  --warn:#a8641b; --warn-soft:#fbf0e2; --warn-line:#e2c398;
   --gold:#c68a1a; --hl:#fdf1b8; --alert:#c62828; --on-alert:#ffffff;
 }
 
