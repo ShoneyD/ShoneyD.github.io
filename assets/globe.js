@@ -6,6 +6,10 @@
  *
  * Plain canvas, no libraries, no network: land outlines come from
  * globe-land.js beside this file (Natural Earth 1:110m, public domain).
+ * The land is painted once onto a flat world map (a mask), and every frame
+ * each pixel of the disc looks up the mask. That can't break at any angle
+ * (drawing the outlines as polygons on the sphere filled the whole disc green
+ * when a ring wrapped round the back, e.g. near Papua New Guinea).
  * Drag (mouse, touch, pen) to spin it; arrow keys work too. It opens centred
  * on the middle of the path, sized so the whole path shows. Never scrolls the
  * page and never touches answer boxes, so saving is unaffected.
@@ -42,6 +46,44 @@
     return { pts: out, rad: d };
   }
 
+  /* ---- the flat land mask, built once and shared ---- */
+  var MASK = null, MW = 2048, MH = 1024;
+  function mask() {
+    if (MASK) return MASK;
+    var c = document.createElement('canvas'); c.width = MW; c.height = MH;
+    var g = c.getContext('2d'); g.fillStyle = '#000';
+    function X(lon) { return (lon + 180) / 360 * MW; }
+    function Y(lat) { return (90 - lat) / 180 * MH; }
+    (window.LL_LAND || []).forEach(function (ring) {
+      /* unwrap longitudes so a ring crossing the 180° line stays in one piece */
+      var pts = [], off = 0, prev = null;
+      for (var i = 0; i < ring.length; i += 2) {
+        var lon = ring[i];
+        if (prev !== null) { if (lon + off - prev > 180) off -= 360; else if (lon + off - prev < -180) off += 360; }
+        prev = lon + off; pts.push([prev, ring[i + 1]]);
+      }
+      /* a ring that goes all the way round (Antarctica) closes over the pole */
+      var span = pts[pts.length - 1][0] - pts[0][0];
+      if (Math.abs(span) > 180) {
+        var pole = pts.reduce(function (a, p) { return a + p[1]; }, 0) < 0 ? -90 : 90;
+        pts.push([pts[pts.length - 1][0], pole], [pts[0][0], pole]);
+      }
+      [-360, 0, 360].forEach(function (shift) {
+        g.beginPath();
+        pts.forEach(function (p, k) { if (k) g.lineTo(X(p[0] + shift), Y(p[1])); else g.moveTo(X(p[0] + shift), Y(p[1])); });
+        g.closePath(); g.fill();
+      });
+    });
+    MASK = g.getImageData(0, 0, MW, MH).data;
+    return MASK;
+  }
+  function rgb(col) {
+    var c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = '#000'; c.fillStyle = col; var v = c.fillStyle;
+    if (v[0] === '#') return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)];
+    var m = v.match(/[\d.]+/g) || [0, 0, 0]; return [+m[0], +m[1], +m[2]];
+  }
+
   function make(el) {
     var f = el.getAttribute('data-from').split(','), t = el.getAttribute('data-to').split(',');
     var A = [+f[0], +f[1]], B = [+t[0], +t[1]], nameA = f.slice(2).join(',').trim(), nameB = t.slice(2).join(',').trim();
@@ -58,6 +100,30 @@
     cap.textContent = '🌍 Drag to spin it. ' + (el.getAttribute('data-label') || '');
     el.appendChild(cv); el.appendChild(cap);
     var ctx = cv.getContext('2d');
+    var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+
+    /* each pixel of the disc: which lat/lon is it? land or sea? */
+    function paintSphere(N, oceanC, landC) {
+      if (buf.width !== N) { buf.width = N; buf.height = N; }
+      var img = bctx.createImageData(N, N), d = img.data, M = mask();
+      var la0 = rot.lat * D2R, sl0 = Math.sin(la0), cl0 = Math.cos(la0), h = N / 2;
+      for (var py = 0; py < N; py++) {
+        var y = (h - py - .5) / h;
+        for (var px = 0; px < N; px++) {
+          var x = (px + .5 - h) / h, rho = Math.sqrt(x * x + y * y);
+          if (rho > 1) continue;
+          var c = Math.asin(rho), sc = Math.sin(c), cc = Math.cos(c);
+          var lat = rho ? Math.asin(cc * sl0 + y * sc * cl0 / rho) : la0;
+          var lon = rot.lon * D2R + Math.atan2(x * sc, rho * cl0 * cc - y * sl0 * sc);
+          var mx = ((lon * R2D + 180) % 360 + 360) % 360 / 360 * MW | 0, my = (90 - lat * R2D) / 180 * MH | 0;
+          if (my >= MH) my = MH - 1;
+          var land = M[(my * MW + mx) * 4 + 3] > 127, col = land ? landC : oceanC;
+          var shade = .78 + .22 * cc, k = (py * N + px) * 4;
+          d[k] = col[0] * shade; d[k + 1] = col[1] * shade; d[k + 2] = col[2] * shade; d[k + 3] = 255;
+        }
+      }
+      bctx.putImageData(img, 0, 0);
+    }
 
     function project(lat, lon, r, cx, cy) {
       var la = lat * D2R, lo = (lon - rot.lon) * D2R, la0 = rot.lat * D2R;
@@ -76,23 +142,15 @@
           line = css('--line', '#2e343d'), ink = css('--ink', '#f3f5f8'), warn = css('--warn', '#e8a94e'),
           alert = css('--alert', '#ff6b6b'), acc = css('--accent', '#6fbde3');
       ctx.clearRect(0, 0, S, S);
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fillStyle = ocean; ctx.fill();
+      var N = Math.max(120, Math.round(2 * r / dpr * Math.min(dpr, 1.5)));   /* cap the work on hi-dpi screens */
+      paintSphere(N, rgb(ocean), rgb(land));
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(buf, cx - r, cy - r, 2 * r, 2 * r);
       /* graticule */
       ctx.strokeStyle = line; ctx.lineWidth = 1 * dpr; ctx.globalAlpha = .7;
       for (var g = -60; g <= 60; g += 30) seg(lineOf(function (k) { return [g, -180 + k * 5]; }, 72), r, cx, cy);
       for (var m = -180; m < 180; m += 30) seg(lineOf(function (k) { return [-90 + k * 5, m]; }, 36), r, cx, cy);
       ctx.globalAlpha = 1;
-      /* land */
-      ctx.fillStyle = land; ctx.strokeStyle = land; ctx.lineWidth = .5 * dpr;
-      (window.LL_LAND || []).forEach(function (ring) {
-        ctx.beginPath(); var any = false;
-        for (var i = 0; i < ring.length; i += 2) {
-          var p = project(ring[i + 1], ring[i], r, cx, cy); if (p[2]) any = true;
-          if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
-        }
-        if (any) { ctx.closePath(); ctx.fill(); }
-      });
       /* the path */
       ctx.strokeStyle = warn; ctx.lineWidth = 3.2 * dpr; ctx.setLineDash([7 * dpr, 6 * dpr]); ctx.lineCap = 'round';
       seg(path.pts, r, cx, cy); ctx.setLineDash([]);
