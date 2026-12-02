@@ -13,11 +13,16 @@
  *   seed    textarea[data-seed="a|b"]: a button drops those answers in to start
  *   sound   tiny synthesized cues (no files, no network); mute toggle, remembered
  *   shape   SHAPE = case | heist | trial | workshop: named, numbered stages; finished ones stamped
+ *   cap     textarea[data-cap][data-capmax]: a word-budget bar under the box. Amber past the
+ *           soft budget, red (and an over-stuffed chibi) at the hard limit. READ-ONLY: it
+ *           never blocks typing or touches the value (Sean, 2 Dec 2026)
  */
 (function () {
   'use strict';
   var SHAPE_NOW = (typeof SHAPE === 'string') ? SHAPE : '';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ME = (document.currentScript && document.currentScript.src) || '';
+  function asset(f) { try { return new URL('play/' + f, ME).href; } catch (e) { return '../../assets/play/' + f; } }
 
   /* ------------------------------------------------------------ styles */
   var css = [
@@ -57,6 +62,25 @@
     '.pl-s-workshop .stage-body h2 .pl-file{background:var(--calm-soft,#123123);border-color:var(--calm-line,#2a5c44);color:var(--calm,#5ecb92)}',
     '.pl-s-workshop .stage.active .stage-body{border-top-color:var(--calm-line,#2a5c44)}',
     '.pl-s-workshop .pl-stamp{color:var(--calm,#5ecb92);border-color:var(--calm,#5ecb92)}',
+    /* --- cap: word budget --- */
+    '.pl-cap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .8rem;margin:.35rem 0 .9rem;font-size:.86rem}',
+    '.pl-cap-row{display:flex;flex-wrap:wrap;gap:.2rem .7rem;align-items:baseline;color:var(--soft,#c5cdd8)}',
+    '.pl-cap-count{font-family:var(--font-mono,monospace);font-weight:700}',
+    '.pl-cap-msg{font-weight:700}',
+    '.pl-cap-track{grid-column:1;position:relative;height:10px;border-radius:999px;background:var(--field,#14171c);border:1px solid var(--line,#2e343d);overflow:visible}',
+    '.pl-cap-fill{height:100%;width:0;border-radius:999px;background:var(--calm,#5ecb92);transition:width .25s ease,background .25s ease,box-shadow .25s ease}',
+    '.pl-cap-soft{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--warn,#e8a94e);border-radius:2px}',
+    '.pl-cap-soft::after{content:"aim";position:absolute;top:-1.15rem;left:50%;transform:translateX(-50%);font-size:.66rem;color:var(--warn,#e8a94e);letter-spacing:.06em}',
+    '.pl-cap-kid{grid-column:2;grid-row:1 / span 2;width:0;height:64px;object-fit:contain;opacity:0;transition:opacity .3s ease,width .3s ease}',
+    '.pl-cap[data-state=amber] .pl-cap-fill{background:var(--warn,#e8a94e)}',
+    '.pl-cap[data-state=amber] .pl-cap-msg,.pl-cap[data-state=amber] .pl-cap-count{color:var(--warn,#e8a94e)}',
+    '.pl-cap[data-state=red] .pl-cap-fill{background:var(--alert,#ff6b6b)}',
+    '.pl-cap[data-state=red] .pl-cap-msg,.pl-cap[data-state=red] .pl-cap-count{color:var(--alert,#ff6b6b)}',
+    '.pl-cap[data-state=amber] .pl-cap-kid,.pl-cap[data-state=red] .pl-cap-kid{width:64px;opacity:1}',
+    '.pl-cap[data-state=red] .pl-cap-kid{width:84px;height:84px;animation:plFull 1.1s ease-in-out infinite}',
+    '@keyframes plFull{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,.95) rotate(-3deg)}60%{transform:scale(.97,1.05) rotate(3deg)}}',
+    'textarea.pl-capped-red{border-color:var(--alert,#ff6b6b)!important}',
+    '@media (prefers-reduced-motion: reduce){.pl-cap[data-state=red] .pl-cap-kid{animation:none}.pl-cap-fill{transition:none}}',
     '@media (prefers-reduced-motion: reduce){.echo-card.pulse,.pl-stamp.slam{animation:none}}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -291,6 +315,61 @@
     for (var k2 = 0; k2 < stages.length; k2++) mo.observe(stages[k2], { attributes: true, attributeFilter: ['class'] });
   }
 
+  /* --------------------------------------------------------------- cap */
+  /* A word budget, never a wall: typing is never blocked, the value never
+     touched. Under the soft budget the bar fills; past it, amber; at the hard
+     limit, red, and the glow grows with every extra word. */
+  /* blanks (___) left from a starter are not words */
+  function words(t) { return String(t || '').trim().split(/\s+/).filter(function (w) { return w && !/^_+[.,;:!?]*$/.test(w); }).length; }
+  function setupCaps() {
+    var ts = document.querySelectorAll('textarea[data-cap][data-capmax]');
+    for (var i = 0; i < ts.length; i++) (function (ta) {
+      var lo = +ta.getAttribute('data-cap'), hi = +ta.getAttribute('data-capmax');
+      if (!(lo > 0 && hi > lo)) return;
+      /* The starter typed into the box doesn't count against the student:
+         only the starter's real words are subtracted (its ___ blanks are
+         the student's to fill). */
+      var given = words(ta.defaultValue);
+      var box = document.createElement('div');
+      box.className = 'pl-cap'; box.setAttribute('data-state', 'ok');
+      box.innerHTML = '<div class="pl-cap-row"><span class="pl-cap-count"></span>' +
+        '<span class="pl-cap-msg" aria-live="polite"></span></div>' +
+        '<div class="pl-cap-track" aria-hidden="true"><div class="pl-cap-fill"></div>' +
+        '<div class="pl-cap-soft"></div></div><img class="pl-cap-kid" alt="">';
+      ta.parentNode.insertBefore(box, ta.nextSibling);
+      box.querySelector('.pl-cap-soft').style.left = (100 * lo / hi) + '%';
+      var cnt = box.querySelector('.pl-cap-count'), msg = box.querySelector('.pl-cap-msg'),
+          fill = box.querySelector('.pl-cap-fill'), kid = box.querySelector('.pl-cap-kid'),
+          last = -1;
+      function refresh() {
+        var n = Math.max(0, words(ta.value) - given);
+        if (n === last) return; last = n;
+        var state = n >= hi ? 'red' : n > lo ? 'amber' : 'ok';
+        box.setAttribute('data-state', state);
+        fill.style.width = Math.min(100, 100 * n / hi) + '%';
+        cnt.textContent = n ? (n + ' / ' + lo + ' words') : ('Aim: up to ' + lo + ' words');
+        ta.classList.toggle('pl-capped-red', state === 'red');
+        if (state === 'red') {
+          var over = n - hi, g = Math.min(26, 6 + over * 2);
+          fill.style.boxShadow = '0 0 ' + g + 'px ' + Math.round(g / 3) + 'px var(--alert,#ff6b6b)';
+          ta.style.boxShadow = '0 0 ' + g + 'px ' + Math.round(g / 4) + 'px var(--alert,#ff6b6b)';
+          msg.textContent = 'Word limit hit. Stop here or cut back.';
+          if (kid.getAttribute('data-k') !== 'stuffed') { kid.src = asset('cap-stuffed.png'); kid.setAttribute('data-k', 'stuffed'); kid.alt = 'A cartoon baby, way too full'; }
+        } else {
+          fill.style.boxShadow = ''; ta.style.boxShadow = '';
+          msg.textContent = state === 'amber' ? 'Over recommended. Consider cutting something.' : '';
+          if (state === 'amber' && kid.getAttribute('data-k') !== 'full') { kid.src = asset('cap-full.png'); kid.setAttribute('data-k', 'full'); kid.alt = 'A cartoon baby, nicely full'; }
+        }
+      }
+      ta._capRefresh = refresh; refresh();
+      ta.addEventListener('input', refresh);
+    })(ts[i]);
+  }
+  function refreshCaps() {
+    var ts = document.querySelectorAll('textarea[data-cap]');
+    for (var i = 0; i < ts.length; i++) if (ts[i]._capRefresh) ts[i]._capRefresh();
+  }
+
   /* -------------------------------------------------------------- wire */
   document.addEventListener('input', function () { refreshEchoes(false); refreshModels(); refreshSeeds(); });
   document.addEventListener('change', function (e) {
@@ -301,10 +380,10 @@
   });
 
   function init() {
-    soundButton(); setupShape(); setupSeeds();
+    soundButton(); setupShape(); setupSeeds(); setupCaps();
     refreshEchoes(false); refreshModels();
     /* student.js restores values without firing events; catch up cheaply */
-    setInterval(function () { refreshEchoes(false); refreshModels(); refreshSeeds(); }, 1200);
+    setInterval(function () { refreshEchoes(false); refreshModels(); refreshSeeds(); refreshCaps(); }, 1200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
