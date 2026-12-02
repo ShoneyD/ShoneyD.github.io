@@ -84,6 +84,12 @@ function renderAgenda(){
 /* ================= engine ================= */
 const LL = {
   extra: {}, summary: {}, done: new Set(),
+  /* When the student last clicked, tapped or pressed a key in this page.
+     Scrolling the page is allowed only right after one: scrollIntoView also
+     scrolls the Canvas page around the iframe, and doing that on load made
+     Canvas jump ~1 s after opening, which read as a refresh (fixed 2 Dec 2026). */
+  userAt: 0,
+  byStudent(){ return Date.now() - LL.userAt < 6000; },   /* covers the ~2 s celebration before the next part opens */
 
   finish(id, extraEvidence){
     const stage = document.getElementById(id);
@@ -143,6 +149,7 @@ const LL = {
      above the fold and dropped the student partway in. scrollIntoView also
      scrolls the Canvas page around an iframe, so it lands there too. */
   land(el){
+    if (!LL.byStudent()) return;                    /* never scroll Canvas on load or restore */
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const go = how => el.scrollIntoView({ behavior: how, block: 'start' });
     /* one frame first, so the finished part has collapsed before measuring */
@@ -374,3 +381,5 @@ applyScope();
    Lives in assets/theme.js now, so that non-lesson pages can use it too.
    Every hosted lesson page loads theme.js before this file. ---------- */
 
+['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+  document.addEventListener(ev, () => { LL.userAt = Date.now(); }, { capture: true, passive: true }));

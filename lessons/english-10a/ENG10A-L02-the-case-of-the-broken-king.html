@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG10A-L02 · The Case of the Broken King</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG10A-L02</p>
+  <h1 id="pagetitle">English 10A · Lesson 2</h1>
+  <p class="sub" id="pagesub">The Case of the Broken King.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Previously on: theme, tone or mood?">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on: theme, tone or mood?</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on: theme, tone or mood?</h2>
+
+      <p>Three words that get mixed up all the time. Here's the quick way to tell them apart.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>Word</th><th>Whose is it?</th><th>What it looks like</th></tr>
+  <tr><td><strong>Tone</strong></td><td>the <strong>writer's</strong> attitude</td><td>one or two words: <em>mocking, angry, calm</em></td></tr>
+  <tr><td><strong>Mood</strong></td><td>how <strong>you, the reader</strong>, feel</td><td>one or two words: <em>lonely, eerie, hopeful</em></td></tr>
+  <tr><td><strong>Theme</strong></td><td>the poem's <strong>message about life</strong></td><td>a <strong>full sentence</strong> you could argue with</td></tr>
+</table>
+      <figcaption>Tone and mood are a word or two. A theme is always a full sentence.</figcaption>
+      </figure>
+
+      <p>Pick the one that is a <strong>theme</strong>. Careful: one of the wrong answers is very close.</p>
+
+      <p class="q"><strong>Q1.</strong> Which of these is a theme?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q1. Which of these is a theme?" data-right="Power that runs on fear never lasts">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Lonely and eerie">Lonely and eerie</option>
+          <option value="The speaker sounds mocking">The speaker sounds mocking</option>
+          <option value="Pride">Pride</option>
+          <option value="Power that runs on fear never lasts">Power that runs on fear never lasts</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q1. Which of these is a theme? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-worked hidden>
+        <p class="lab">Not quite &mdash; let's walk through it together</p>
+        <p>"Lonely and eerie" is how a reader feels, so it's a <strong>mood</strong>. "The speaker sounds mocking" is the writer's attitude, so it's a <strong>tone</strong>.</p>
+        <p>"Pride" is the trap. It's a <strong>topic</strong>: one word, nothing to argue with. Ask <em>"what about pride?"</em> and you get closer to a theme: "Pride makes people forget they can fall."</p>
+        <p>Only one option is a full sentence that says something about life, and someone could argue back at it. That's the theme.</p>
+        <p class="worked-try">Now pick again &uarr;</p>
+      </div>
+
+      <p>Now say <strong>why</strong> in your own words.</p>
+
+      <p class="q"><strong>Q2.</strong> Why is your pick a theme, and not a tone or a mood?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It's a theme because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Why is your pick a theme, and not a tone or a mood?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick and one sentence saying why it's a theme.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="The cold read">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; The cold read</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; The cold read</h2>
+
+      <p>This is <strong>"Ozymandias"</strong>, a sonnet by Percy Bysshe Shelley. A traveller describes a huge broken statue in the desert. Read it twice. The small words under it explain the old ones.</p>
+
+      <figure class="dia">
+<div>
+  <blockquote style="margin:0 0 .8rem;padding:.9rem 1.1rem;border-left:4px solid var(--warn);background:var(--card);border-radius:0 10px 10px 0;line-height:1.75">
+    I met a traveller from an antique land,<br>
+    Who said—“Two vast and trunkless legs of stone<br>
+    Stand in the desert. . . . Near them, on the sand,<br>
+    Half sunk a shattered visage lies, whose frown,<br>
+    And wrinkled lip, and sneer of cold command,<br>
+    Tell that its sculptor well those passions read<br>
+    Which yet survive, stamped on these lifeless things,<br>
+    The hand that mocked them, and the heart that fed;<br>
+    And on the pedestal, these words appear:<br>
+    <strong>My name is Ozymandias, King of Kings;<br>
+    Look on my Works, ye Mighty, and despair!</strong><br>
+    Nothing beside remains. Round the decay<br>
+    Of that colossal Wreck, boundless and bare<br>
+    The lone and level sands stretch far away.”
+  </blockquote>
+  <div style="display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;font-size:.92rem;color:var(--soft);line-height:1.6">
+    <p style="margin:0"><strong style="color:var(--ink)">antique</strong> = ancient</p>
+    <p style="margin:0"><strong style="color:var(--ink)">trunkless</strong> = with no body attached</p>
+    <p style="margin:0"><strong style="color:var(--ink)">visage</strong> = face</p>
+    <p style="margin:0"><strong style="color:var(--ink)">mocked</strong> = copied (the sculptor copied the king's face)</p>
+    <p style="margin:0"><strong style="color:var(--ink)">ye Mighty</strong> = you powerful people</p>
+    <p style="margin:0"><strong style="color:var(--ink)">despair</strong> = give up hope</p>
+    <p style="margin:0"><strong style="color:var(--ink)">colossal</strong> = gigantic</p>
+  </div>
+</div>
+      <figcaption>"Ozymandias", Percy Bysshe Shelley, published 11 January 1818.</figcaption>
+      </figure>
+
+      <p>You know <strong>nothing</strong> about when or why this was written yet. Good. Write what it seems to say <strong>right now</strong>. There's no wrong answer on a cold read. This sentence becomes <strong>Exhibit A</strong>, and you'll see it again later.</p>
+
+      <p class="q"><strong>Q3.</strong> In one sentence: what is this poem saying about power or time?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; This poem says that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. In one sentence: what is this poem saying about power or time?" data-name="claim" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence that starts "This poem says that…" and makes a claim about power or time.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Case file: the year is 1817">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Case file: the year is 1817</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Case file: the year is 1817</h2>
+
+      <p>Shelley wrote this poem around Christmas <strong>1817</strong>. Here's what was in the news.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 150" role="img" aria-label="Timeline: 1798 Napoleon invades Egypt; 1815 Napoleon defeated at Waterloo and exiled; 1817 Shelley writes Ozymandias; 1818 the poem is published">
+  <line x1="40" y1="70" x2="600" y2="70" stroke="var(--line)" stroke-width="4"/>
+  <circle cx="70" cy="70" r="10" fill="var(--accent)"/>
+  <circle cx="280" cy="70" r="10" fill="var(--alert)"/>
+  <circle cx="450" cy="70" r="10" fill="var(--warn)"/>
+  <circle cx="570" cy="70" r="10" fill="var(--calm)"/>
+  <text x="70" y="45" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">1798</text>
+  <text x="70" y="102" text-anchor="middle" fill="var(--soft)" font-size="13">Napoleon</text>
+  <text x="70" y="120" text-anchor="middle" fill="var(--soft)" font-size="13">invades Egypt</text>
+  <text x="280" y="45" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">1815</text>
+  <text x="280" y="102" text-anchor="middle" fill="var(--soft)" font-size="13">Napoleon loses at</text>
+  <text x="280" y="120" text-anchor="middle" fill="var(--soft)" font-size="13">Waterloo, exiled</text>
+  <text x="450" y="45" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">1817</text>
+  <text x="450" y="102" text-anchor="middle" fill="var(--soft)" font-size="13">Shelley writes</text>
+  <text x="450" y="120" text-anchor="middle" fill="var(--soft)" font-size="13">the poem</text>
+  <text x="570" y="45" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">1818</text>
+  <text x="570" y="102" text-anchor="middle" fill="var(--soft)" font-size="13">poem printed</text>
+  <text x="570" y="120" text-anchor="middle" fill="var(--soft)" font-size="13">in a newspaper</text>
+</svg>
+      <figcaption>The poem lands two years after the most powerful man in Europe fell.</figcaption>
+      </figure>
+
+      <div class="note">
+        <p><strong>Case file 1.</strong> <strong>Napoleon</strong> crowned himself emperor and conquered most of Europe. He even invaded <strong>Egypt</strong>, and his army tried to carry off a giant statue of the same pharaoh this poem is about. In 1815 he lost everything at Waterloo and was sent to die on a tiny island. Meanwhile, Britain's own ruler, the <strong>Prince Regent</strong>, was mocked in newspapers for throwing lavish parties while ordinary people went hungry.</p>
+      </div>
+
+      <p>Look at your Exhibit A, then answer.</p>
+
+      <p class="q"><strong>Q4.</strong> Knowing this, who would readers in 1818 picture when they read "King of Kings"?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. Knowing this, who would readers in 1818 picture when they read &quot;King of Kings&quot;?" data-right="Rulers of their own time, like Napoleon">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Only the ancient pharaoh: the poem is about Egypt, not their world">Only the ancient pharaoh: the poem is about Egypt, not their world</option>
+          <option value="Rulers of their own time, like Napoleon">Rulers of their own time, like Napoleon</option>
+          <option value="Shelley himself, worried about being forgotten">Shelley himself, worried about being forgotten</option>
+          <option value="Sculptors, because art outlasts the kings it shows">Sculptors, because art outlasts the kings it shows</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. Knowing this, who would readers in 1818 picture when they read &quot;King of Kings&quot;? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-worked hidden>
+        <p class="lab">Not quite &mdash; let's walk through it together</p>
+        <p>The poem never names a modern ruler, so "only the pharaoh" looks safe. But readers bring their own news to a poem.</p>
+        <p>In 1818, everyone had just watched a man call himself emperor of Europe and then lose it all. A poem about a self-crowned "King of Kings" whose empire is now sand would make them think of <strong>him</strong>.</p>
+        <p>"Sculptors" is a real idea in the poem (the sculptor's work survives), but it isn't what <em>this</em> file points to. Context should change <em>who</em> the poem seems to be about.</p>
+        <p class="worked-try">Now pick again &uarr;</p>
+      </div>
+
+      <p>Now prove it. Use <strong>one fact</strong> from the file and <strong>one word or phrase</strong> from the poem.</p>
+
+      <p class="q"><strong>Q5.</strong> Why would they think of that? Give one fact from the file and one word from the poem.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Readers in 1818 would think of ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Why would they think of that? Give one fact from the file and one word from the poem." data-name="why1" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick, and a "because" sentence that names one fact from this file and one word from the poem.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="Case file: the boast on the stone">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Case file: the boast on the stone</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Case file: the boast on the stone</h2>
+
+      <p>Shelley didn't make up the words on the pedestal. An ancient Greek historian, <strong>Diodorus</strong>, recorded the real inscription. Compare the two.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>What the ancient historian recorded</th><th>What Shelley wrote</th></tr>
+  <tr><td>"King of Kings Ozymandias am I. If any want to know how great I am and where I lie, let him <strong>outdo me in my work</strong>."</td>
+      <td>"My name is Ozymandias, King of Kings;<br>Look on my Works, ye Mighty, and <strong>despair</strong>!"<br>…<br>"<strong>Nothing beside remains.</strong>"</td></tr>
+</table>
+      <figcaption>Same king, same boast. Shelley changed the ending, and then showed us the desert.</figcaption>
+      </figure>
+
+      <div class="note">
+        <p><strong>Case file 2.</strong> The real statue, a giant stone head of the pharaoh <strong>Ramesses II</strong>, was being shipped from Egypt to London while Shelley wrote. (Napoleon's army had tried to take it first and failed.) Shelley never saw it. He wrote the poem in a friendly contest with his friend Horace Smith: both wrote a sonnet on the same subject.</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> What does Shelley's change do to the king's boast?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q6. What does Shelley&#x27;s change do to the king&#x27;s boast?" data-right="It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Nothing much: he shortened it so it would rhyme">Nothing much: he shortened it so it would rhyme</option>
+          <option value="It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone">It turns the boast into a joke on the king: the &quot;Works&quot; he brags about are gone</option>
+          <option value="It makes the king sound humble and sorry">It makes the king sound humble and sorry</option>
+          <option value="It translates the Greek more accurately">It translates the Greek more accurately</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q6. What does Shelley&#x27;s change do to the king&#x27;s boast? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-worked hidden>
+        <p class="lab">Not quite &mdash; let's walk through it together</p>
+        <p>Poets do cut words to fit a rhyme, so that answer is tempting. But check what the change <em>does</em>.</p>
+        <p>The king says: look at my Works and despair, because you'll never beat them. Then the next line says: <strong>"Nothing beside remains."</strong></p>
+        <p>So the person who should despair now is the king. His boast points at an empty desert. When words mean the opposite of what the speaker intended, that's <strong>irony</strong>, and the joke is on the tyrant.</p>
+        <p class="worked-try">Now pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q7.</strong> What does the change make the king look like, and why?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The change makes the king look ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. What does the change make the king look like, and why?" data-name="why2" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick, and a "because" sentence about what the change does to the king.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Reopen the case">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Reopen the case</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Reopen the case</h2>
+
+      <div class="note">
+        <p><strong>Case file 3: the poet.</strong> At 18, Shelley was <strong>expelled from Oxford</strong> for a pamphlet questioning religion. He hated kings who ruled by fear and wrote again and again in support of ordinary people. He sent "Ozymandias" to <strong>The Examiner</strong>, a newspaper whose editor had recently been <strong>jailed</strong> for insulting the Prince Regent. And he signed it with a <strong>fake name</strong>, "Glirastes."</p>
+      </div>
+
+      <p class="q"><strong>Q8.</strong> What does File 3 add to the case? Name one fact about Shelley and what it suggests about why he wrote this poem.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Shelley ___, which suggests he wrote the poem to ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. What does File 3 add to the case? Name one fact about Shelley and what it suggests about why he wrote this poem." data-name="file3" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Here's your Exhibit A again. Now rewrite it with everything the three files told you. Name the <strong>context</strong> in your sentence.</p>
+
+      <p class="q"><strong>Q9.</strong> Reopen the case: rewrite your theme claim so it includes the context.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Writing just after Napoleon's fall, Shelley shows that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Reopen the case: rewrite your theme claim so it includes the context." data-name="revised" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Writing in 1817, just after Napoleon lost his empire and while Britain's own prince was mocked as greedy, Shelley uses a boastful king's broken statue to argue that power built on pride and fear always collapses, so no tyrant is as permanent as he looks.</p></div>
+      </div>
+
+      <p>Compare the two exhibits. What changed when the context came in?</p>
+
+      <p class="q"><strong>Q10.</strong> Compare your claim with the model. Name one thing the model does that yours doesn't yet, or one thing yours does better.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+        <div class="echo-card" data-echo="revised"><p class="lab">Exhibit B: your claim, reopened</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The model ___, but mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Compare your claim with the model. Name one thing the model does that yours doesn&#x27;t yet, or one thing yours does better." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence on what File 3 adds, a reopened claim that names the context, and one sentence comparing yours with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Close the case">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Close the case</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Close the case</h2>
+
+      <p>Your report is <strong>already half written</strong>. The button below drops in your own sentences: your reopened claim and your three "because" answers. Then you:</p>
+
+      <ol>
+        <li>Read it out loud once and fix anything that sounds choppy.</li>
+        <li>Add <strong>one last sentence</strong>: who or what is a <strong>modern "Ozymandias"</strong>? A ruler, a company, a game, a trend, anything that acted like it would last forever. Your choice.</li>
+      </ol>
+
+      <p class="q"><strong>Q11.</strong> Your case report: one paragraph, claim first, evidence next, a modern Ozymandias last.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Your case report: one paragraph, claim first, evidence next, a modern Ozymandias last." data-seed="revised | why1 | why2 | file3" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph, 5–6 sentences: your reopened claim first, two sentences of context evidence, and a last sentence naming a modern "Ozymandias".</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 10A · Lesson 2";
+const LESSON_ID = "ENG10A-L02";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how historical or cultural context influences the themes and perspectives of a literary work.",
+  "O2": "Tell a work's theme from its topic, tone and mood."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:5 },
+  { label:"Previously on… and the cold read", mins:12, part:"intro" },
+  { label:"Two case files", mins:13, part:"guided" },
+  { label:"Reopen the case", mins:15, part:"mastery" },
+  { label:"Close the case: start it", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "What a theme is, and your first read of a poem with no context at all.", sheet: false, outcomes: ["O2", "O1"] },
+  guided: { title: "Guided Practice", sub: "Two case files from 1817. Each one changes what the poem means.", sheet: false, outcomes: ["O1"] },
+  mastery: { title: "Independent Mastery", sub: "A third file on your own, then you reopen your claim.", sheet: false, outcomes: ["O1"] },
+  homework: { title: "Homework", sub: "Your case report, one paragraph, already half built from your answers.", sheet: false, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"Three words that get mixed up, now sorted."},
+  i2:{star:"★",msg:"Exhibit A is filed. Hang on to it: it's coming back."},
+  g1:{star:"★",msg:"First file cracked. The poem just got a lot less ancient."},
+  g2:{star:"★",msg:"You caught Shelley rewriting the evidence. That's a detective move."},
+  m1:{star:"★",msg:"Case reopened, claim rebuilt. That's exactly what context is for."},
+  h1:{star:"★",msg:"Case closed. Report filed."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/ozymandias-desert.svg", "alt": "A storybook desert at sunset with the broken legs and shattered face of a giant pharaoh statue"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "case";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

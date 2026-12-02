@@ -51,7 +51,7 @@
   if (typeof GUIDE !== 'undefined' && GUIDE === false) return;
 
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var MEMBER = '.stems, .abox, details.check, .keys';     /* belongs to the question above it */
+  var MEMBER = '.stems, .abox, details.check, .keys, .echo, .worked, .model';  /* belongs to the question above it (.echo/.worked/.model: play.js) */
   var TAIL   = '.done-look, .row';                        /* end of the steps */
   var ARRIVE_MS = REDUCE ? 0 : 3700;                      /* ring grows in, then two pulses / two sweeps */
   var WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
@@ -801,7 +801,11 @@
       Object.keys(STEPS).forEach(function (id) { STEPS[id].forEach(function (s) { if (s.kind === 'lead') s.acked = false; }); });
       Object.keys(PUZ).forEach(function (id) { syncPuzzle(document.getElementById(id), true); });
       var a = document.querySelector('.stage.active:not(.done)');
-      if (a) open(a, 'scroll');
+      /* restore runs on load: mark the place, never scroll Canvas (2 Dec 2026);
+         the jump pill shows the way if it is off screen */
+      var byStudent = (typeof LL !== 'undefined' && LL.byStudent) ? LL.byStudent() : false;
+      if (a) open(a, byStudent ? 'scroll' : null);
+      placePill();
     }, 900);
   }
   document.addEventListener('ll:restored', resync);
@@ -871,7 +875,9 @@
       if (nowActive && was.indexOf('active') === -1) {
         autoUntil = Date.now() + 2600;                   /* lesson.js is landing the part */
         /* lesson.js lands the part first; wait for its scroll to settle */
-        setTimeout(function () { open(st, 'scroll'); }, 950);
+        /* a restore activates the part on load: open it without scrolling */
+        var byStudent = (typeof LL !== 'undefined' && LL.byStudent) ? LL.byStudent() : true;
+        setTimeout(function () { open(st, byStudent ? 'scroll' : null); }, 950);
       }
       if (st.classList.contains('done')) {
         clearMarks(st);
@@ -1012,7 +1018,10 @@
       if (!cur || cur.kind === 'end') return;
       var r = docRect(cur.el);
       var inView = band && r.top >= band.top && r.top <= band.bottom - 160;
-      if (!inView) scrollTo(cur.el, 'start');          /* the arrival already playing carries on; restarting it would blink */
+      /* No scroll on load (2 Dec 2026): it moved the Canvas page by itself a
+         second after opening. If the directions are off screen the jump pill
+         already offers the way there. */
+      if (!inView) placePill();
       setTimeout(function () {
         var steps = document.querySelector('.steps');
         if (!steps || !band || !cur || cur.kind !== 'lead') return;

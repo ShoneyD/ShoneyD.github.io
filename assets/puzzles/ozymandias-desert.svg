@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-label="A storybook desert at sunset with the broken legs and shattered face of a giant pharaoh statue">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2a6b"/><stop offset=".45" stop-color="#9a4f8f"/>
+      <stop offset=".75" stop-color="#f08a6a"/><stop offset="1" stop-color="#ffc979"/>
+    </linearGradient>
+    <linearGradient id="dune1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b25c"/><stop offset="1" stop-color="#d9803f"/></linearGradient>
+    <linearGradient id="dune2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e79a4e"/><stop offset="1" stop-color="#b9602f"/></linearGradient>
+    <linearGradient id="dune3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c86c3a"/><stop offset="1" stop-color="#8f4426"/></linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b98e6a"/><stop offset=".6" stop-color="#d9b38a"/><stop offset="1" stop-color="#8a6448"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#ffd36e"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="960" height="640" fill="url(#sky)"/>
+  <g fill="#fff6d8"><circle cx="90" cy="60" r="2.4"/><circle cx="210" cy="110" r="1.8"/><circle cx="330" cy="40" r="2.2"/><circle cx="520" cy="80" r="1.6"/><circle cx="660" cy="35" r="2.4"/><circle cx="790" cy="95" r="1.8"/><circle cx="890" cy="50" r="2.2"/><circle cx="440" cy="140" r="1.5"/></g>
+  <circle cx="700" cy="330" r="150" fill="url(#sun)"/>
+  <circle cx="700" cy="330" r="62" fill="#ffe08a"/>
+  <path d="M0 360 Q150 300 320 345 T640 330 T960 320 V640 H0Z" fill="#c78a7a" opacity=".55"/>
+  <path d="M0 400 Q200 340 420 385 T960 370 V640 H0Z" fill="url(#dune1)"/>
+  <!-- pedestal + legs -->
+  <path d="M215 455 L405 455 L398 485 L222 485Z" fill="#7d5640"/>
+  <path d="M230 430 L390 430 L405 455 L215 455Z" fill="#a37555"/>
+  <path d="M262 430 L262 255 Q262 235 280 232 L300 232 L304 300 L300 430Z" fill="url(#stone)"/>
+  <path d="M322 430 L322 262 Q322 240 340 238 L360 238 L362 310 L358 430Z" fill="url(#stone)"/>
+  <path d="M258 236 L306 228 L300 246 L285 240 L272 252Z" fill="#6f4d38"/>
+  <path d="M318 242 L364 234 L360 252 L344 246 L330 258Z" fill="#6f4d38"/>
+  <path d="M250 430 L312 430 L308 412 L254 414Z" fill="#c9a07a"/><path d="M312 430 L372 430 L368 412 L316 414Z" fill="#c9a07a"/>
+  <path d="M0 470 Q180 420 380 470 T760 455 T960 470 V640 H0Z" fill="url(#dune2)"/>
+  <!-- shattered face half sunk -->
+  <g transform="translate(470 470)">
+    <path d="M0 40 Q10 -60 95 -70 Q180 -60 190 40Z" fill="url(#stone)"/>
+    <path d="M20 -10 Q55 -30 85 -15" stroke="#5a3a28" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M110 -15 Q140 -32 170 -12" stroke="#5a3a28" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="55" cy="2" rx="16" ry="7" fill="#4b3123"/><ellipse cx="140" cy="2" rx="16" ry="7" fill="#4b3123"/>
+    <path d="M95 5 L88 35 L102 35Z" fill="#9b7254"/>
+    <path d="M60 52 Q95 38 132 55" stroke="#4b3123" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M150 -62 L132 -20 L150 0 L138 30" stroke="#5a3a28" stroke-width="3" fill="none"/>
+    <path d="M-8 -40 Q30 -100 95 -104 Q160 -100 198 -40 L182 -30 Q150 -78 95 -82 Q40 -78 8 -30Z" fill="#3f6fa6"/>
+    <path d="M-8 -40 L8 -30 L2 40 L-14 40Z" fill="#e2b33c"/><path d="M198 -40 L182 -30 L188 40 L204 40Z" fill="#e2b33c"/>
+  </g>
+  <path d="M0 540 Q240 490 520 545 T960 530 V640 H0Z" fill="url(#dune3)"/>
+  <!-- traveller + camel -->
+  <g transform="translate(130 520)">
+    <path d="M0 0 Q10 -38 42 -40 Q60 -64 80 -40 Q98 -40 104 -22 L118 -46 Q126 -54 132 -46 L118 0Z" fill="#6b3a26"/>
+    <rect x="14" y="-6" width="8" height="30" fill="#5a2f1f"/><rect x="38" y="-6" width="8" height="30" fill="#5a2f1f"/>
+    <rect x="80" y="-6" width="8" height="30" fill="#5a2f1f"/><rect x="100" y="-6" width="8" height="30" fill="#5a2f1f"/>
+    <path d="M150 24 L150 -26 Q150 -44 164 -44 Q178 -44 178 -26 L178 24Z" fill="#2f6f8f"/>
+    <circle cx="164" cy="-56" r="12" fill="#e9b98d"/>
+    <path d="M150 -60 Q164 -78 178 -60 L178 -54 L150 -54Z" fill="#f2c75c"/>
+    <line x1="188" y1="-70" x2="194" y2="26" stroke="#3b2418" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <path d="M0 600 Q300 570 620 605 T960 595 V640 H0Z" fill="#7a3a22"/>
+</svg>
