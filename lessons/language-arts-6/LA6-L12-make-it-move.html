@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA6-L12 · Make It Move</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">LA6-L12</p>
+  <h1 id="pagetitle">Language Arts 6 · Lesson 12</h1>
+  <p class="sub" id="pagesub">Make It Move.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick one from earlier lessons. Drop the other person and listen.</p>
+
+      <p class="q">W1. Which sentence is correct?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="W1. Which sentence is correct?" data-right="1f5k4uf">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Me and my sister were at the meet.">Me and my sister were at the meet.</option>
+          <option value="My sister and me were at the meet.">My sister and me were at the meet.</option>
+          <option value="My sister and I were at the meet.">My sister and I were at the meet.</option>
+          <option value="Myself and my sister were at the meet.">Myself and my sister were at the meet.</option>
+        </select></div>
+      <div class="worked" data-for="Me and my sister were at the meet." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Drop "my sister": "Me were at the meet" sounds off.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Try each one with the other person taken out.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="My sister and me were at the meet." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Same test: "Me were at the meet"?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which word can be the owner of "were" by itself?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Myself and my sister were at the meet." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Myself" only works when "I" is already in the sentence.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the choice that still works with your sister taken out.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence picked.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Feeling + reason">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Feeling + reason</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Feeling + reason</h2>
+
+      <p>There's one run-on that sneaks into almost everyone's writing. It has a <strong>feeling</strong> and then a <strong>reason</strong>, and each part has its own owner:</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Run-on</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Owners</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Fixed</th></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">I love soccer it is so fast.</td><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>I</b> love · <b>it</b> is</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">I love soccer <b>because</b> it is so fast.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">We like our gym it has new mats.</td><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>We</b> like · <b>it</b> has</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">We like our gym<b>. It</b> has new mats.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">Sami enjoys swimming, the water is warm.</td><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>Sami</b> enjoys · <b>the water</b> is</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">Sami enjoys swimming<b>, and</b> the water is warm.</td></tr>
+</table>
+      <figcaption>Row 3 has a comma, but a comma is only a pause. Two owners need <strong>glue</strong> (and / so / because) or a <strong>period</strong>.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> Fix both, each in a different way. (a) "The crowd loves this sport it is so exciting." (b) "My coach is strict she makes us practice every day."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Fix both, each in a different way. (a) &quot;The crowd loves this sport it is so exciting.&quot; (b) &quot;My coach is strict she makes us practice every day.&quot;" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two sentences fixed, each with two owners and a real break (a period, ", and / , so", or "because").</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Verbs with power">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Verbs with power</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Verbs with power</h2>
+
+      <p>A <strong>weak verb</strong> tells you <em>that</em> something happened. A <strong>strong verb</strong> shows <em>how</em> it happened, so the reader can see it.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 680 200" width="100%" style="max-width:44rem;display:block;margin:1rem auto" role="img" aria-label="A verb ladder with four steps rising from left to right. Step one, went: tells you only that it happened. Step two, walked. Step three, marched. Step four, sprinted: shows exactly how. An arrow along the bottom is labelled 'shows more'.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <rect x="20"  y="140" width="140" height="44" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+    <text x="90"  y="168" font-size="17" fill="var(--soft)">went</text>
+    <rect x="180" y="104" width="140" height="80" rx="8" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="250" y="150" font-size="17" fill="var(--ink)">walked</text>
+    <rect x="340" y="68"  width="140" height="116" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="410" y="132" font-size="17" font-weight="bold" fill="var(--ink)">marched</text>
+    <rect x="500" y="32"  width="160" height="152" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="580" y="114" font-size="19" font-weight="bold" fill="var(--ink)">sprinted</text>
+    <text x="90"  y="128" font-size="12" fill="var(--soft)">only THAT</text>
+    <text x="580" y="22"  font-size="12" font-weight="bold" fill="var(--calm)">exactly HOW</text>
+    <path d="M40 196 H640" stroke="var(--accent)" stroke-width="2" marker-end="url(#ah)"/>
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker></defs>
+  </g>
+</svg>
+      <figcaption>All four mean "moved on foot", but each step up shows the reader more. <em>Sprinted</em> even tells you the speed.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Weak</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Strong (pick the one that's TRUE)</th></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">went</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">raced, crept, stomped, drifted</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">got</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">grabbed, earned, snatched, won</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">said</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">shouted, whispered, groaned, cheered</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">ran very fast</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">sprinted, dashed, bolted</td></tr>
+<tr><td style="padding:.45rem">was loud</td><td style="padding:.45rem">roared, boomed, buzzed</td></tr>
+</table>
+      <figcaption>One strong verb often replaces two or three weak words. That's what makes writing <strong>clear</strong>.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> "The arrow <strong>went into</strong> the target." Which verb lets the reader hear it land?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. &quot;The arrow went into the target.&quot; Which verb lets the reader hear it land?" data-right="kjpedt">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="moved into">moved into</option>
+          <option value="thudded into">thudded into</option>
+          <option value="was in">was in</option>
+          <option value="traveled into">traveled into</option>
+        </select></div>
+      <div class="worked" data-for="moved into" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Moved" is true, but it's almost as plain as "went". The reader still can't see or hear anything.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look for the verb that makes a sound.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="was in" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Now it's a linking verb, so nothing happens at all. The arrow just sits there.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which choice is something the arrow DOES, with a sound?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="traveled into" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Traveled" sounds like a long, slow trip, like a vacation. An arrow is fast.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Pick the verb you could almost hear.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Verb charades: Sean says a weak verb; you say three stronger ones out loud, each a different way of doing it.</p>
+      </div>
+
+      <p class="q"><strong>Q3.</strong> Verb charades, done out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q3. Verb charades, done out loud." data-said placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q4.</strong> Rewrite this with a verb that shows <strong>how</strong> she said it: "The coach <strong>said</strong>, 'Go!'" Then tell why your verb is better.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The coach ___, 'Go!' My verb is better because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Rewrite this with a verb that shows how she said it: &quot;The coach said, &#x27;Go!&#x27;&quot; Then tell why your verb is better." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One verb picked, three said out loud, and one sentence of your own rewritten with a verb that shows how.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="The flat match report">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; The flat match report</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; The flat match report</h2>
+
+      <p>Here's a match report that's correct but <strong>flat</strong>. Every verb just tells. You'll fix it in three stages.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.8">
+<p style="margin:0 0 .4rem;font-family:Verdana,sans-serif;font-size:.8rem;letter-spacing:.08em;color:var(--soft)">FLAT DRAFT · CITY INDOOR FINAL</p>
+<p style="margin:0"><b>(1)</b> The final was at the indoor range. <b>(2)</b> Maya was nervous. <b>(3)</b> She got an arrow from her quiver. <b>(4)</b> The crowd was quiet it was so tense. <b>(5)</b> There is two arrows left in her quiver. <b>(6)</b> She did a deep breath. <b>(7)</b> The arrow went to the gold. <b>(8)</b> Everyone was happy.</p>
+</div>
+      <figcaption>The flat draft. Sentence numbers are in bold so you can point at them.</figcaption>
+      </figure>
+
+      <p><strong>Stage 1: swap the weak verbs.</strong> Sentences 3, 6 and 7 each have a weak verb.</p>
+
+      <p class="q"><strong>Q5.</strong> Rewrite sentences 3, 6 and 7, each with a strong verb that's TRUE for an arrow and an archer.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; (3) She ___ an arrow from her quiver. (6) She ___ a deep breath. (7) The arrow ___ ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Rewrite sentences 3, 6 and 7, each with a strong verb that&#x27;s TRUE for an arrow and an archer." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Stage 2: fix the run-on.</strong> One sentence has two owners and no break.</p>
+
+      <p class="q"><strong>Q6.</strong> Fix sentence 4 so it's not a run-on.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; (4) ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Fix sentence 4 so it&#x27;s not a run-on." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Stage 3: check the match.</strong> In sentence 5, the verb comes <strong>before</strong> its owner. Look ahead to find the owner, then match it.</p>
+
+      <p class="q"><strong>Q7.</strong> Fix sentence 5 so the verb matches its owner.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q7. Fix sentence 5 so the verb matches its owner." placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q8.</strong> Which ending makes the reader <strong>see</strong> the crowd?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q8. Which ending makes the reader see the crowd?" data-right="6ngg71">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Everyone was really, really happy.">Everyone was really, really happy.</option>
+          <option value="The crowd jumped up and roared.">The crowd jumped up and roared.</option>
+          <option value="Everyone felt very glad.">Everyone felt very glad.</option>
+          <option value="The crowd was happy and loud.">The crowd was happy and loud.</option>
+        </select></div>
+      <div class="worked" data-for="Everyone was really, really happy." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Adding "really" twice doesn't add a picture. It's still the weak verb "was".</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which ending has the crowd DOING something you could film?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Everyone felt very glad." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Felt" names the feeling, but the reader can't see it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Pick the one that shows the feeling through actions.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="The crowd was happy and loud." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Loud" is a good detail, but "was" still makes the crowd just stand there.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which choice turns "loud" into an action?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three stages done: three weak verbs swapped, the run-on fixed, and the "there is" sentence matched.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="The last arrow">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; The last arrow</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; The last arrow</h2>
+
+      <p>Write <strong>the last arrow</strong> of a match: the final shot that decides it. Real or made up; archery, or any sport with one last shot, kick or throw.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.95rem">
+<tr><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">✅ The rules</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">How to check</th></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">📏 80–120 words, past tense</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">It already happened: <i>drew, aimed, released</i>.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">💪 Five strong verbs</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Each one shows HOW, and each one is TRUE.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">🚫 <i>is / was</i> once at most</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Count them when you finish.</td></tr>
+<tr><td style="padding:.5rem">✂️ No run-ons</td><td style="padding:.5rem">Two owners → a period, or <i>and / so / because</i>.</td></tr>
+</table>
+      <figcaption>Four rules. Say them back first.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q9.</strong> Say it back: how long, what tense, and what are the rules?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It will be about ___ words, in the ___ tense, with ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Say it back: how long, what tense, and what are the rules?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q10.</strong> The last arrow.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. The last arrow." data-name="moment" data-cap="120" data-capmax="160" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>The gym fell silent. I gripped my bow and slid one arrow from my quiver. My fingers trembled, so I sucked in a slow breath. I lifted the bow, pulled the string back to my chin, and froze. The target glowed under the lights. I released. The arrow hissed across the range and thudded into the gold. For one second, nobody moved. Then my whole team leaped off the bench, and the crowd exploded.</p></div>
+      </div>
+
+      <p class="q"><strong>Q11.</strong> Compare yours with the model. List your five strong verbs, then rewrite one of your sentences to make it stronger.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="moment"><p class="lab">Your last arrow</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My strong verbs: ___. Stronger sentence: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Compare yours with the model. List your five strong verbs, then rewrite one of your sentences to make it stronger." data-name="revised" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The rules said back, then 80–120 words in the past tense with five strong verbs, at most one is/was, no run-ons; then your verbs listed and one sentence improved.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Your highlight reel">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your highlight reel</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your highlight reel</h2>
+
+      <p>Turn your last arrow into a <strong>highlight reel</strong>: what happened just <strong>before</strong> the shot, <strong>the shot</strong>, and what happened <strong>after</strong>. Use the sentences you wrote in class as the middle.</p>
+
+      <p class="q"><strong>Q12.</strong> Your highlight reel: three parts, 100–150 words, past tense, at least eight strong verbs.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Your highlight reel: three parts, 100–150 words, past tense, at least eight strong verbs." data-seed="revised | moment" data-cap="150" data-capmax="200" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>100–150 words in three parts (before the shot, the shot, after), past tense, at least eight strong verbs, and no run-ons.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Strong verbs show HOW it happened &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Feeling + reason run-on</td><td><em>I love archery it is calm.</em> Two owners (<strong>I</strong>, <strong>it</strong>) → a period, <strong>, and / , so</strong>, or <strong>because</strong>: <em>I love archery <strong>because</strong> it is calm.</em></td></tr>
+      <tr><td class="h">A comma alone is not enough</td><td><em>I love archery, it is calm.</em> is still a run-on. Add <strong>and / so / because</strong>, or use a period.</td></tr>
+      <tr><td class="h">Weak verb</td><td><strong>is, was, went, got, did, made, said</strong>: they tell you <em>that</em> something happened.</td></tr>
+      <tr><td class="h">Strong verb</td><td><strong>sprinted, grabbed, thudded, whispered, nailed</strong>: they show <em>how</em> it happened.</td></tr>
+      <tr><td class="h">Verb + very → one verb</td><td><em>ran very fast</em> → <strong>sprinted</strong>. <em>said very quietly</em> → <strong>whispered</strong>.</td></tr>
+      <tr><td class="h">Check after you swap</td><td>The new verb still needs to match its owner: <em>Two arrows <strong>remain</strong>. One arrow <strong>remains</strong>.</em></td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">A strong verb must still be TRUE: the arrow can <strong>zip</strong> or <strong>streak</strong>, but it can't <strong>stroll</strong>.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">You can say any answer out loud instead of typing it.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Language Arts 6 · Lesson 12";
+const LESSON_ID = "LA6-L12";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Fix a 'feeling + reason' run-on with a period, ', and / , so', or 'because'.",
+  "O2": "Choose a precise, strong verb that shows how an action happens, instead of a weak verb or a verb + very.",
+  "O3": "Revise a paragraph so its verbs are strong and still agree with their subjects.",
+  "O4": "Write a short moment with a variety of strong verbs, in one steady tense."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"Feeling + reason, then verbs with power", mins:14, part:"intro" },
+  { label:"The flat match report", mins:13, part:"guided" },
+  { label:"The last arrow", mins:14, part:"mastery" },
+  { label:"Start your highlight reel", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Fix one sneaky run-on, then meet the verbs that make writing move.", sheet: true, outcomes: ["O1", "O2"] },
+  guided: { title: "Guided Practice", sub: "A flat match report, fixed in three stages. You're the editor.", sheet: true, outcomes: ["O1", "O2", "O3"] },
+  mastery: { title: "Independent Mastery", sub: "One arrow, one moment, five strong verbs.", sheet: true, outcomes: ["O2", "O4"] },
+  homework: { title: "Homework", sub: "Your highlight reel, due Tuesday.", sheet: true, outcomes: ["O1", "O2", "O4"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"One owner, one verb: still yours."},
+  i1:{star:"★",msg:"Two owners, one clean break. That's the fix you'll use most this year."},
+  i2:{star:"★",msg:"You picked the verb that lets a reader hear it. That's a writer's ear."},
+  g1:{star:"★",msg:"Same story, three stages, and now it moves. That's what editors do."},
+  m1:{star:"★",msg:"Five strong verbs, one steady tense, and a moment someone else can see. You wrote that."},
+  h1:{star:"★",msg:"A full highlight reel, and every verb pulls its weight."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/arrow-in-motion.svg", "alt": "A storybook indoor archery range: an archer has just released, the arrow streaks into the gold, and the crowd jumps up cheering"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "workshop";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG9AH-L03 · Words That Move a Nation</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG9AH-L03</p>
+  <h1 id="pagetitle">Honors English 9A · Lesson 3</h1>
+  <p class="sub" id="pagesub">Words That Move a Nation.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Last class you found a <strong>central idea</strong>. A topic is one or two words. A central idea is a full sentence that says something <em>about</em> the topic.</p>
+
+      <p class="q">W1. Topic: <em>growth mindset</em>. Turn it into a central idea in one sentence.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The central idea is that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="W1. Topic: growth mindset. Turn it into a central idea in one sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence: a central idea, not just a topic.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Read the poster">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Read the poster</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Read the poster</h2>
+
+      <figure class="dia">
+<svg viewBox="0 0 660 170" width="100%" style="max-width:42rem;display:block;margin:1rem auto" role="img" aria-label="Three doors into an audience's mind. Door one, a shield, Ethos: trust me because of who I am. Door two, a heart, Pathos: feel something. Door three, a calculator, Logos: here are the facts and reasons.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <rect x="20" y="20" width="190" height="130" rx="14" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="115" y="62" font-size="30">🛡️</text>
+    <text x="115" y="96" font-size="17" font-weight="bold" fill="var(--ink)">ETHOS</text>
+    <text x="115" y="120" font-size="12" fill="var(--soft)">trust: who's talking</text>
+    <rect x="235" y="20" width="190" height="130" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="330" y="62" font-size="30">❤️</text>
+    <text x="330" y="96" font-size="17" font-weight="bold" fill="var(--ink)">PATHOS</text>
+    <text x="330" y="120" font-size="12" fill="var(--soft)">feeling: what it stirs up</text>
+    <rect x="450" y="20" width="190" height="130" rx="14" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="545" y="62" font-size="30">🧮</text>
+    <text x="545" y="96" font-size="17" font-weight="bold" fill="var(--ink)">LOGOS</text>
+    <text x="545" y="120" font-size="12" fill="var(--soft)">logic: facts and reasons</text>
+  </g>
+</svg>
+      <figcaption>Three doors into an audience's mind. Most persuasion uses more than one, but usually one door does the heavy lifting.</figcaption>
+      </figure>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/We_Can_Do_It!.jpg?width=760"
+             alt="The 1943 poster &quot;We Can Do It!&quot;: a woman in a red polka-dot bandana and blue work shirt rolls up her sleeve and flexes her arm, under a speech bubble with the words.">
+        <figcaption>"We Can Do It!", made in 1943 by J. Howard Miller for a U.S. factory during World War II. <a href="https://commons.wikimedia.org/wiki/File:We_Can_Do_It!.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Look at the poster with Sean. Out loud: who is this poster talking to, and what does it want them to do?</p>
+      </div>
+
+      <p class="q"><strong>Q1.</strong> Who is it talking to, and what does it want? (Said out loud.)</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q1. Who is it talking to, and what does it want? (Said out loud.)" data-said placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q2.</strong> Which door does this poster mainly use?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. Which door does this poster mainly use?" data-right="155zksc">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Pathos: it makes women feel strong, proud and part of a team">Pathos: it makes women feel strong, proud and part of a team</option>
+          <option value="Logos: the flexed arm is proof that women can do the work">Logos: the flexed arm is proof that women can do the work</option>
+          <option value="Ethos: a famous expert promises the job is safe">Ethos: a famous expert promises the job is safe</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q2. Which door does this poster mainly use? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Logos: the flexed arm is proof that women can do the work" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good noticing: the arm really is the center of the poster. But an arm in a drawing isn't evidence. There are no facts, numbers or reasons anywhere on it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask what the arm makes you FEEL, not what it proves.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Ethos: a famous expert promises the job is safe" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Look for an expert, a title or a promise. The woman isn't famous, and the poster makes no promise about safety.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which door is about feelings, like pride?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q3.</strong> Why that door? Point to one detail in the picture and the feeling it creates.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The poster uses ___ because the detail ___ makes the viewer feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why that door? Point to one detail in the picture and the feeling it creates." data-name="appeal" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Said out loud who the poster talks to, picked its main appeal, and explained it in two sentences.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Case file 1: December 8, 1941">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Case file 1: December 8, 1941</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Case file 1: December 8, 1941</h2>
+
+      <p><strong>The situation.</strong> On Sunday morning, December 7, 1941, Japan launched a surprise attack on the U.S. Navy base at Pearl Harbor, Hawaii. The next day, President Franklin D. Roosevelt (FDR) spoke to Congress. His speech went out live on radio across the country.</p>
+
+<div class="ll-globe" data-from="21.36,-157.95,Pearl Harbor" data-to="38.89,-77.01,Washington, D.C." data-label="nearly 5,000 miles from the attack to the Capitol"></div>
+<script src="../../assets/globe.js"></script>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/FDR_addressing_Congress_on_the_Declaration_of_War,_December_8,_1941.jpg?width=760"
+             alt="FDR, standing at a lectern crowded with microphones, speaks to a joint session of Congress on 8 December 1941.">
+        <figcaption>FDR at the Capitol on December 8, 1941. Count the microphones: millions of people were listening. <a href="https://commons.wikimedia.org/wiki/File:FDR_addressing_Congress_on_the_Declaration_of_War,_December_8,_1941.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Word</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Means</th></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>infamy</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">being famous for something evil or shameful</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>deliberately</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">on purpose</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>premeditated</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">planned ahead of time</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>dastardly</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">cowardly and cruel</td></tr>
+<tr><td style="padding:.45rem"><b>righteous</b></td><td style="padding:.45rem">morally right</td></tr>
+</table>
+      <figcaption>Five words to know before you read.</figcaption>
+      </figure>
+
+      <p><strong>Chunk A, the opening line.</strong> Read it, then make your first claim. It's a cold read, so guessing is fine.</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.08rem;line-height:1.7">"Yesterday, December 7th, 1941—a date which will live in infamy—the United States of America was suddenly and deliberately attacked by naval and air forces of the Empire of Japan."</blockquote>
+
+      <p class="q"><strong>Q4.</strong> Cold read: what do you think FDR's <strong>purpose</strong> is? Who does he want to do what?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I think FDR wants ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Cold read: what do you think FDR&#x27;s purpose is? Who does he want to do what?" data-name="claim" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Chunk B.</strong> Listen for the pattern.</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.05rem;line-height:1.8">"Yesterday the Japanese Government also launched an attack against Malaya.<br><b>Last night</b> Japanese forces attacked Hong Kong.<br><b>Last night</b> Japanese forces attacked Guam.<br><b>Last night</b> Japanese forces attacked the Philippine Islands.<br><b>Last night</b> the Japanese attacked Wake Island.<br>And this morning the Japanese attacked Midway Island."</blockquote>
+
+      <p class="q"><strong>Q5.</strong> Which move is FDR making in chunk B?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q5. Which move is FDR making in chunk B?" data-right="y1fvtm">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Pile-up: the same words repeated at the start, so the attacks stack up">Pile-up: the same words repeated at the start, so the attacks stack up</option>
+          <option value="Loaded word: &quot;attacked&quot; carries a judgment">Loaded word: &quot;attacked&quot; carries a judgment</option>
+          <option value="Two pictures: Japan&#x27;s attacks set against America&#x27;s peace">Two pictures: Japan&#x27;s attacks set against America&#x27;s peace</option>
+          <option value="Inclusive &quot;we&quot;: he pulls listeners onto his team">Inclusive &quot;we&quot;: he pulls listeners onto his team</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q5. Which move is FDR making in chunk B? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Loaded word: &quot;attacked&quot; carries a judgment" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Attacked" is a strong word, true. But it's also simply what happened; it's a fact more than a judgment. And the real pattern is bigger than one word.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at how each line STARTS.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Two pictures: Japan&#x27;s attacks set against America&#x27;s peace" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Smart idea, but in this chunk there's only one picture: attack after attack. Nothing about America appears to contrast with it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What do you notice when you read the first two words of each line?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Inclusive &quot;we&quot;: he pulls listeners onto his team" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Check for "we", "our" or "us" in chunk B. They're not there: every sentence is about "the Japanese".</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which choice describes a pattern you can see in the line openings?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> What does that move do to the people listening, and how does it help FDR's purpose?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Repeating ___ makes listeners feel ___, which helps FDR ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. What does that move do to the people listening, and how does it help FDR&#x27;s purpose?" data-name="why1" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Chunk C.</strong> Two sentences from later in the speech.</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.05rem;line-height:1.75">"No matter how long it may take us to overcome this premeditated invasion, the American people in their righteous might will win through to absolute victory."<br><br>"I ask that the Congress declare that since the unprovoked and dastardly attack by Japan on Sunday, December 7th, 1941, a state of war has existed between the United States and the Japanese Empire."</blockquote>
+
+      <p class="q"><strong>Q7.</strong> Which word carries the strongest <strong>judgment</strong> about Japan?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q7. Which word carries the strongest judgment about Japan?" data-right="qgkgth">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="attack">attack</option>
+          <option value="dastardly">dastardly</option>
+          <option value="suddenly">suddenly</option>
+          <option value="invasion">invasion</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q7. Which word carries the strongest judgment about Japan? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="attack" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Attack" is negative, but it's mostly a fact: Japan did attack. It doesn't say what kind of people did it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the word that judges the attackers' character.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="suddenly" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Suddenly" (from chunk A) does hint that it was unfair. But mainly it describes timing.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which word would you need a dictionary to see is an insult? Check the vocab box.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="invasion" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Invasion" names the action, much like "attack". The judgment is in the word just before it, and in another word in the second sentence.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at the words that DESCRIBE the attack, not the ones that name it.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q8.</strong> What does FDR's word choice in chunk C show about his <strong>point of view</strong>? How does he see Japan, and how does he see America?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; FDR sees Japan as ___ and America as ___. The words ___ show this because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. What does FDR&#x27;s word choice in chunk C show about his point of view? How does he see Japan, and how does he see America?" data-name="pov" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A first claim about FDR's purpose; the device in chunk B named and explained; the most loaded word picked and tied to his point of view.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Case file 2: reopen the case">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Case file 2: reopen the case</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Case file 2: reopen the case</h2>
+
+      <p><strong>Case file 2: three new facts.</strong></p>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.95rem">
+<tr><td style="padding:.55rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.4rem">🗳️</td><td style="padding:.55rem;border-bottom:1px solid var(--line)">Before Pearl Harbor, many Americans wanted to <b>stay out</b> of World War II. The country was divided.</td></tr>
+<tr><td style="padding:.55rem;border-bottom:1px solid var(--line);font-size:1.4rem">📻</td><td style="padding:.55rem;border-bottom:1px solid var(--line)">The speech was about <b>seven minutes</b> long, and it was broadcast live on radio to the whole nation.</td></tr>
+<tr><td style="padding:.55rem;font-size:1.4rem">✍️</td><td style="padding:.55rem">In FDR's first draft, the opening said December 7 would live in <b>"world history."</b> He crossed it out and wrote <b>"infamy."</b> Within hours of the speech, Congress voted to declare war, with only one vote against.</td></tr>
+</table>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Day-of-infamy-draft1-page1.jpg?width=760"
+             alt="The first typed draft of FDR&#x27;s speech, with his handwritten changes in pencil, including &quot;infamy&quot;.">
+        <figcaption>FDR's own draft. Look for the crossed-out words and his handwriting above them. <a href="https://commons.wikimedia.org/wiki/File:Day-of-infamy-draft1-page1.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q9.</strong> Reopen the case: rewrite your claim. Include FDR's <strong>purpose</strong> (who + what), his <strong>point of view</strong>, and <strong>two pieces of evidence</strong>: one device and one fact from Case file 2.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="claim"><p class="lab">Exhibit A: your cold read</p><p class="echo-text">(not written yet)</p></div>
+        <div class="echo-card" data-echo="why1"><p class="lab">Q6.</p><p class="echo-text">(not written yet)</p></div>
+        <div class="echo-card" data-echo="pov"><p class="lab">Q8.</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Speaking to Congress and a nation listening on the radio, FDR ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Reopen the case: rewrite your claim. Include FDR&#x27;s purpose (who + what), his point of view, and two pieces of evidence: one device and one fact from Case file 2." data-name="revised" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Speaking to Congress and to a divided nation listening live on the radio, FDR's purpose is to unite Americans behind a declaration of war. His point of view is that America is an innocent nation that was betrayed, so he calls the attack "dastardly" and "unprovoked." He piles up "Last night… Last night…" until the danger feels everywhere at once, and he even changed "world history" to "infamy" to turn shock into anger. It worked: Congress voted for war within hours.</p></div>
+      </div>
+
+      <p class="q"><strong>Q10.</strong> Compare your claim with the model. Name one thing the model does that yours doesn't yet, or one thing yours does better.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="revised"><p class="lab">Exhibit B: your claim, reopened</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The model ___, but mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Compare your claim with the model. Name one thing the model does that yours doesn&#x27;t yet, or one thing yours does better." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Your claim rewritten with purpose (who + what), point of view, and two pieces of evidence (one device, one fact from the context), then compared with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Your own case">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your own case</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your own case</h2>
+
+      <p>Argue the <strong>purpose</strong> and <strong>point of view</strong> of one persuasive text. Pick a door:</p>
+
+      <ul>
+        <li><strong>🚪 A: the "We Can Do It!" poster.</strong> You already started this in class.</li>
+        <li><strong>🚪 B: any ad you've seen</strong>, for a brand, a store or a product you'd actually buy. Name it or paste a link.</li>
+      </ul>
+
+      <p class="q"><strong>Q11.</strong> One paragraph (120–180 words): your claim (purpose + point of view), two pieces of evidence (devices or appeals), and what each does to the audience.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. One paragraph (120–180 words): your claim (purpose + point of view), two pieces of evidence (devices or appeals), and what each does to the audience." data-seed="appeal" data-cap="180" data-capmax="240" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph of 120–180 words: a claim with purpose (who + what) and point of view, two pieces of evidence (two devices or appeals), and what each does to the audience.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Purpose, point of view, and the moves that serve them &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Purpose</td><td>What the author wants the audience to <strong>think, feel or do</strong>. Not just <em>to persuade</em>: <strong>persuade WHO to do WHAT</strong>.</td></tr>
+      <tr><td class="h">Point of view</td><td>How the author <strong>sees</strong> the situation: whose side, what attitude. <em>FDR sees America as innocent and betrayed.</em></td></tr>
+      <tr><td class="h">Ethos 🛡️</td><td>Trust: <em>believe me because of who I am</em> (a president, an expert, a team captain).</td></tr>
+      <tr><td class="h">Pathos ❤️</td><td>Feelings: pride, fear, anger, hope.</td></tr>
+      <tr><td class="h">Logos 🧮</td><td>Logic: facts, numbers, reasons, step-by-step.</td></tr>
+      <tr><td class="h">Pile-up</td><td>The same words repeated at the start of lines, so the points stack up: <em>Last night… Last night… Last night…</em></td></tr>
+      <tr><td class="h">Loaded word</td><td>A word that carries a judgment, not just a fact: <em>dastardly</em> vs. <em>surprise</em>.</td></tr>
+      <tr><td class="h">Two pictures</td><td>Two things set side by side so they contrast: <em>them</em> (treacherous) vs. <em>us</em> (righteous).</td></tr>
+      <tr><td class="h">Inclusive <em>we</em></td><td><em>our people, we will win</em>: pulls the listener onto the speaker's team.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The chain:</strong> device → what it does to the listener → how that serves the purpose.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">You can say any answer out loud first.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 9A · Lesson 3";
+const LESSON_ID = "ENG9AH-L03";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Identify rhetorical appeals (ethos, pathos, logos) and devices (pile-up, loaded words, contrast, inclusive \"we\") in a speech or image.",
+  "O2": "Explain how a device serves the author's purpose.",
+  "O3": "Argue an author's purpose and point of view, with evidence from the text and its historical context."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"Read the poster", mins:10, part:"intro" },
+  { label:"The Aim: name it, feel it, aim it", mins:8 },
+  { label:"Case file 1: December 8, 1941", mins:13, part:"guided" },
+  { label:"Case file 2: reopen the case", mins:10, part:"mastery" },
+  { label:"Start your own case", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "One wartime poster. Who is it talking to, and how does it move her?", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "The day after Pearl Harbor. Read FDR's words in three short pieces.", sheet: true, outcomes: ["O1", "O2"] },
+  mastery: { title: "Independent Mastery", sub: "New evidence arrives. Reopen your claim.", sheet: true, outcomes: ["O2", "O3"] },
+  homework: { title: "Homework", sub: "Your own case. Pick a door.", sheet: true, outcomes: ["O1", "O2", "O3"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"You turned a topic into an idea. That's exactly the move from last class."},
+  i1:{star:"★",msg:"You read a picture like a text. That's how rhetoric works: it's everywhere, not only in speeches."},
+  g1:{star:"★",msg:"Three pieces of a famous speech, and you saw the machinery inside each one."},
+  m1:{star:"★",msg:"New evidence, a sharper claim. That's what historians and lawyers do, and you just did it."},
+  h1:{star:"★",msg:"Your own case, argued with evidence. Purpose, point of view, proof."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/radio-1941-capitol.svg", "alt": "A storybook 1940s radio microphone in front of the Capitol dome at dusk, with radio waves spreading out to small houses"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "case";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
