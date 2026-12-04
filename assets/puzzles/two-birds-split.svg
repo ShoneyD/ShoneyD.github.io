@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="A bird flying free over an orange sunset on one side, and a bird singing in a cage by a barred window at night on the other, with a green leaf outside the bars">
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb347"/><stop offset="0.55" stop-color="#ff7a45"/><stop offset="1" stop-color="#e2557a"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a5b"/><stop offset="1" stop-color="#3b3f86"/>
+    </linearGradient>
+    <clipPath id="left"><polygon points="0,0 560,0 240,600 0,600"/></clipPath>
+    <clipPath id="right"><polygon points="560,0 800,0 800,600 240,600"/></clipPath>
+  </defs>
+  <!-- FREE side: sunset, sea, hills, a flying bird -->
+  <g clip-path="url(#left)">
+    <rect width="800" height="600" fill="url(#sun)"/>
+    <circle cx="210" cy="330" r="95" fill="#ffd66b"/>
+    <path d="M0 390 Q120 340 250 380 T520 370 L520 600 L0 600Z" fill="#5a9e6f"/>
+    <path d="M0 450 Q150 420 300 455 T600 440 L600 600 L0 600Z" fill="#3f7f58"/>
+    <path d="M0 520 C80 500 160 540 260 515 S420 500 520 525 L520 600 L0 600Z" fill="#2f6f8f"/>
+    <path d="M30 560 q30 -12 60 0 t60 0 t60 0" stroke="#bfe3f2" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M60 140 q25 -14 50 0" stroke="#fff4dc" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- the free bird -->
+    <g transform="translate(250 175) rotate(-12)">
+      <path d="M-70 -10 Q-30 -70 5 -5 Q40 -75 85 -20 Q40 -15 15 15 Q0 25 -15 15 Q-40 -15 -70 -10Z" fill="#2fb8a8"/>
+      <ellipse cx="5" cy="10" rx="30" ry="16" fill="#1e9488"/>
+      <circle cx="33" cy="2" r="11" fill="#1e9488"/>
+      <polygon points="43,0 60,5 43,9" fill="#ffc93c"/>
+      <circle cx="36" cy="0" r="2.6" fill="#10202a"/>
+      <polygon points="-25,14 -55,30 -22,22" fill="#17766c"/>
+    </g>
+  </g>
+  <!-- CAGED side: night wall, barred window with a leaf, a cage with a singing bird -->
+  <g clip-path="url(#right)">
+    <rect width="800" height="600" fill="url(#night)"/>
+    <rect x="240" y="0" width="560" height="600" fill="#4a3f6b" opacity="0.55"/>
+    <circle cx="730" cy="70" r="26" fill="#f4efd0"/>
+    <!-- barred window -->
+    <rect x="600" y="120" width="160" height="170" rx="6" fill="#16204a" stroke="#8c86b8" stroke-width="8"/>
+    <circle cx="660" cy="170" r="3" fill="#fff"/><circle cx="725" cy="150" r="2.5" fill="#fff"/><circle cx="700" cy="230" r="2" fill="#fff"/>
+    <g stroke="#b9b4d6" stroke-width="7"><line x1="640" y1="120" x2="640" y2="290"/><line x1="680" y1="120" x2="680" y2="290"/><line x1="720" y1="120" x2="720" y2="290"/></g>
+    <!-- leaf outside -->
+    <path d="M700 250 Q735 215 760 240 Q735 275 700 250Z" fill="#6cc06a"/>
+    <path d="M700 250 L755 242" stroke="#3f8a3e" stroke-width="2.5"/>
+    <!-- floor -->
+    <rect x="240" y="500" width="560" height="100" fill="#2a2450"/>
+    <!-- cage -->
+    <path d="M430 210 Q520 130 610 210" fill="none" stroke="#e0b44a" stroke-width="8"/>
+    <circle cx="520" cy="140" r="12" fill="none" stroke="#e0b44a" stroke-width="6"/>
+    <g stroke="#e0b44a" stroke-width="5">
+      <line x1="440" y1="205" x2="440" y2="470"/><line x1="475" y1="185" x2="475" y2="470"/><line x1="510" y1="176" x2="510" y2="470"/>
+      <line x1="545" y1="178" x2="545" y2="470"/><line x1="580" y1="190" x2="580" y2="470"/><line x1="605" y1="208" x2="605" y2="470"/>
+    </g>
+    <rect x="420" y="465" width="205" height="22" rx="6" fill="#c98f2c"/>
+    <line x1="455" y1="390" x2="600" y2="390" stroke="#8a5a2b" stroke-width="7"/>
+    <!-- caged bird, beak open, singing -->
+    <g transform="translate(520 360)">
+      <ellipse cx="0" cy="0" rx="34" ry="24" fill="#f2c14e"/>
+      <circle cx="26" cy="-18" r="15" fill="#f2c14e"/>
+      <polygon points="38,-22 55,-28 40,-16" fill="#ff8a3d"/>
+      <polygon points="38,-15 53,-9 40,-12" fill="#ff8a3d"/>
+      <circle cx="29" cy="-22" r="2.8" fill="#10202a"/>
+      <path d="M-10 -5 Q-30 -10 -35 10 Q-15 12 -10 -5Z" fill="#d9a531"/>
+      <polygon points="-32,5 -58,0 -34,16" fill="#d9a531"/>
+      <line x1="-4" y1="22" x2="-6" y2="30" stroke="#8a5a2b" stroke-width="3"/><line x1="8" y1="22" x2="10" y2="30" stroke="#8a5a2b" stroke-width="3"/>
+    </g>
+    <!-- music notes floating out between bars -->
+    <g fill="#ffe6f0">
+      <circle cx="620" cy="330" r="9"/><rect x="627" y="290" width="4" height="42"/>
+      <circle cx="660" cy="350" r="8"/><rect x="666" y="312" width="4" height="40"/><rect x="627" y="290" width="43" height="6"/>
+    </g>
+  </g>
+  <!-- diagonal seam -->
+  <line x1="560" y1="0" x2="240" y2="600" stroke="#fffaf0" stroke-width="6"/>
+</svg>

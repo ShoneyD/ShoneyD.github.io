@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG10AH-L03 · Rooms a Poem Can Live In</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG10AH-L03</p>
+  <h1 id="pagetitle">Honors English 10A · Lesson 3</h1>
+  <p class="sub" id="pagesub">Rooms a Poem Can Live In.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on: what a story builds">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on: what a story builds</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on: what a story builds</h2>
+
+      <p>Last unit you showed that a writer <strong>builds a character through what they do</strong>, not by telling you.</p>
+
+      <p class="q"><strong>Q1.</strong> Pick any character from <em>Angela's Ashes</em>. What's one thing they do that shows who they are?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Pick any character from Angela&#x27;s Ashes. What&#x27;s one thing they do that shows who they are?" data-cap="25" data-capmax="40" rows="3">When </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; When ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence: a character, plus one thing they do that shows who they are.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="A poem&#x27;s job: tell or feel">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; A poem's job: tell or feel</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; A poem's job: tell or feel</h2>
+
+      <p>Before a poem has a shape, it has a <strong>job</strong>. Two of the oldest jobs:</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>Epic</th><th>Lyric</th></tr>
+  <tr><td>Tells a <strong>huge story</strong>: a hero, a journey, a war. Can run thousands of lines.</td>
+      <td>Shows <strong>one feeling</strong>, in one moment, usually from an "I". Often under a page.</td></tr>
+  <tr><td>Greece, England, India, Mali, Mesopotamia all have one.</td>
+      <td>Every culture with songs has these.</td></tr>
+</table>
+      <figcaption>Epic = "listen to what happened." Lyric = "listen to how I feel."</figcaption>
+      </figure>
+
+      <p>Read these two openings. Each one tells you its job in the first line.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>A</th><th>B</th></tr>
+  <tr><td>"Tell me, O Muse, of that ingenious hero who travelled far and wide after he had sacked the famous town of Troy."<br><em>Homer, the Odyssey, Greece, about 700 BCE (Samuel Butler's translation, 1900)</em></td>
+      <td>"O my Luve's like a red, red rose<br>That's newly sprung in June"<br><em>Robert Burns, Scotland, 1794</em></td></tr>
+</table>
+      <figcaption>"Muse" = the goddess a Greek poet asked for help telling a story. "Luve" = love (Scots spelling).</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> Which opening is epic and which is lyric? Give one clue for each.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Which opening is epic and which is lyric? Give one clue for each." data-cap="40" data-capmax="60" rows="3">A is ___ because it  B is ___ because it </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; A is ___ because it  B is ___ because it ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two short sentences: which one is epic and which is lyric, each with one clue from the lines.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="A poem&#x27;s shape: rooms">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; A poem's shape: rooms</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; A poem's shape: rooms</h2>
+
+      <p><strong>Stanza</strong> is the Italian word for <strong>room</strong>. A <strong>form</strong> is a floor plan: how many rooms, how big, what rhymes, and where the poem <strong>turns</strong>.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 520 200" role="img" aria-label="A house drawn as a poem: three rooms labelled set up, build, and turn, with an arrow bending at the last room" style="max-width:520px;width:100%">
+  <polygon points="20,80 260,10 500,80" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="3"/>
+  <rect x="30" y="80" width="150" height="100" fill="var(--calm-soft)" stroke="var(--line)" stroke-width="3"/>
+  <rect x="185" y="80" width="150" height="100" fill="var(--card)" stroke="var(--line)" stroke-width="3"/>
+  <rect x="340" y="80" width="150" height="100" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+  <text x="105" y="125" text-anchor="middle" font-size="18" font-family="sans-serif" fill="var(--ink)">Room 1</text>
+  <text x="105" y="150" text-anchor="middle" font-size="15" font-family="sans-serif" fill="var(--ink)">set it up</text>
+  <text x="260" y="125" text-anchor="middle" font-size="18" font-family="sans-serif" fill="var(--ink)">Room 2</text>
+  <text x="260" y="150" text-anchor="middle" font-size="15" font-family="sans-serif" fill="var(--ink)">build it</text>
+  <text x="415" y="125" text-anchor="middle" font-size="18" font-family="sans-serif" fill="var(--ink)">Room 3</text>
+  <text x="415" y="150" text-anchor="middle" font-size="15" font-family="sans-serif" fill="var(--ink)">TURN ↩</text>
+</svg>
+      <figcaption>A form tells the poet what goes in each room. Most forms save a special room for the turn.</figcaption>
+      </figure>
+
+      <p>Four forms from four places. Read across each row, then look <strong>down the last column</strong>.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>Form</th><th>From</th><th>The rooms</th><th>Other rules</th><th>Where it turns</th></tr>
+  <tr><td><strong>Sonnet</strong></td><td>Italy, then England (1200s–1600s)</td><td>14 lines</td><td>Set rhyme pattern. Shakespeare's: ABAB CDCD EFEF GG</td><td>Last 2 lines (the couplet), or line 9</td></tr>
+  <tr><td><strong>Haiku</strong></td><td>Japan (1600s)</td><td>3 short lines</td><td>About 17 syllables in Japanese (5-7-5). A season word. No rhyme.</td><td>A "cutting word" splits it into two images</td></tr>
+  <tr><td><strong>Sijo</strong></td><td>Korea (1300s–)</td><td>3 long lines</td><td>About 15 syllables each, in four beats. Line 3 opens with exactly 3 syllables.</td><td>Line 3: a twist or answer</td></tr>
+  <tr><td><strong>Ghazal</strong></td><td>Arabia, Persia, then India (700s–)</td><td>Couplets (2-line rooms), usually 5 or more</td><td>Each couplet stands alone. The same word or phrase (refrain) ends every couplet.</td><td>Every couplet; the poet often names themself in the last one</td></tr>
+</table>
+      <figcaption>Four floor plans. Notice what is different (line count, rhyme) and what is the same.</figcaption>
+      </figure>
+
+      <p>Here's a short ghazal, written for this page as an example. Find the refrain.</p>
+
+      <figure class="dia">
+<p style="font-style:italic;line-height:1.7">My grandmother leaves the porch light burning <strong>at the door</strong>.<br>Whoever's late tonight, she'll be waiting <strong>at the door</strong>.<br><br>The rain tries every window, then gives up and knocks.<br>Even the weather learns to be patient <strong>at the door</strong>.<br><br>You ask me, poet, where home is. Here's my whole answer:<br>a light, two slippers, someone listening <strong>at the door</strong>.</p>
+      <figcaption>Three couplets, one refrain. Each couplet is its own little room, and each one turns on "at the door."</figcaption>
+      </figure>
+
+      <p>Now look down the <strong>last column</strong> of the big table.</p>
+
+      <p class="q"><strong>Q3.</strong> What do all four forms build in, even though they come from different places? Why might a poem need that?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. What do all four forms build in, even though they come from different places? Why might a poem need that?" data-name="turn" data-cap="35" data-capmax="55" rows="3">All four forms build in </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; All four forms build in ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One or two sentences: what all four forms build in, and why a poem might need it.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Hear Caged Bird">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Hear Caged Bird</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Hear Caged Bird</h2>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Open <strong>💡 Poetry Collection: Caged Bird / Some Advice…</strong> in this Canvas module and find <strong>"Caged Bird" by Maya Angelou</strong>. Mr. Hill will read it aloud while you follow along. Listen for two things: where the poem <strong>runs</strong> without stopping, and where it <strong>stops short</strong>.</p>
+      </div>
+
+      <figure class="dia">
+<div class="ll-globe" data-from="38.63,-90.20,St. Louis" data-to="40.18,29.06,Bursa" data-label="Two poets, two countries, about 5,600 miles apart. Both wrote a poem about being shut in."></div>
+<script src="../../assets/globe.js"></script>
+      <figcaption>Maya Angelou, USA. Nazim Hikmet, Turkey. You'll read both today.</figcaption>
+      </figure>
+
+      <p>Done listening? Tap the button, or type one place it sped up or slowed down.</p>
+
+      <p class="q"><strong>Q4.</strong> Listened to Caged Bird and told Mr. Hill one place it ran or stopped?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. Listened to Caged Bird and told Mr. Hill one place it ran or stopped?" data-said placeholder="Tap the button, or type one place"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Listened to Caged Bird read aloud, and told Mr. Hill one place it sped up or slowed down.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m2" data-title="Map the rooms of Caged Bird">
+    <button class="donebar" onclick="LL.toggle('m2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Map the rooms of Caged Bird</strong>
+      <span class="sum" id="sum-m2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Map the rooms of Caged Bird</h2>
+
+      <p>Use the poem in Savvas. Count the <strong>rooms</strong> (stanzas). Then find the <strong>stanza that comes back</strong>, word for word, later in the poem. That's a <strong>refrain</strong>, like the "at the door" ghazal, but a whole room long.</p>
+
+      <p class="q"><strong>Q5.</strong> Map it: how many stanzas, which stanza repeats, and is the poem lyric or a story? Give one clue.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Map it: how many stanzas, which stanza repeats, and is the poem lyric or a story? Give one clue." data-name="angelouform" data-cap="35" data-capmax="55" rows="3">Caged Bird has ___ stanzas. The stanza that repeats is </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Caged Bird has ___ stanzas. The stanza that repeats is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One or two sentences: how many stanzas, which stanza repeats, and whether it's lyric or a story, with one clue.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m3" data-title="Two birds, two shapes">
+    <button class="donebar" onclick="LL.toggle('m3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Two birds, two shapes</strong>
+      <span class="sum" id="sum-m3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Two birds, two shapes</h2>
+
+      <p>Compare <strong>stanza 1</strong> (the free bird) with <strong>stanza 2</strong> (the caged bird). Look at <strong>where the sentences stop</strong> and <strong>where the lines break</strong>. A free bird stanza that runs on and a caged bird stanza that keeps stopping can be the poet's choice, not an accident.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>Ask about each stanza</th><th>Free bird (stanza 1)</th><th>Caged bird (stanza 2)</th></tr>
+  <tr><td>How many sentences? Where's the first period?</td><td>?</td><td>?</td></tr>
+  <tr><td>Where do lines break? Mid-thought or at a pause?</td><td>?</td><td>?</td></tr>
+  <tr><td>Read it aloud: smooth or bumpy?</td><td>?</td><td>?</td></tr>
+</table>
+      <figcaption>Fill this in your head (or out loud). Then write the answer below.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q6.</strong> How does the shape of each stanza (sentences, punctuation, line breaks) match its bird?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. How does the shape of each stanza (sentences, punctuation, line breaks) match its bird?" data-name="angelou" data-cap="55" data-capmax="80" rows="3">The free bird&#x27;s stanza </textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>The free bird's stanza is one long sentence that keeps going with "and… and… and", so it never lands until the bird "dares to claim the sky"; it moves the way the bird flies. The caged bird's stanza is chopped into short lines that break in awkward places, like "his wings are clipped and / his feet are tied", so the reader keeps bumping into the end of a line the way the bird hits its bars. The shape makes you feel freedom and being trapped, not just read about them.</p></div>
+      </div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The free bird's stanza ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Now compare yours with the model. Name <strong>one thing the model has that yours doesn't</strong>, or <strong>one thing yours does better</strong>.</p>
+
+      <p class="q"><strong>Q7.</strong> One difference between your answer and the model.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. One difference between your answer and the model." data-cap="25" data-capmax="40" rows="3">The model </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The model ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two or three sentences: how the free bird's stanza moves, how the caged bird's stanza moves, and why that fits each bird.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m4" data-title="Some Advice from a Turkish prison">
+    <button class="donebar" onclick="LL.toggle('m4')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Some Advice from a Turkish prison</strong>
+      <span class="sum" id="sum-m4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Some Advice from a Turkish prison</h2>
+
+      <p>Now open <strong>"Some Advice To Those Who Will Serve Time in Prison"</strong> by <strong>Nazim Hikmet</strong> in the same Savvas collection. Hikmet wrote it <strong>inside a Turkish prison in 1949</strong>. It's <strong>free verse</strong>: no rhyme scheme, no set beat. Without those, a poet shapes the rhythm with <strong>line breaks, dashes and commas</strong>.</p>
+
+      <p>Skim it. Find <strong>one place</strong> where a line break or a punctuation mark makes you <strong>stop on a word</strong>. Copy a short phrase (a few words), then say what it does.</p>
+
+      <p class="q"><strong>Q8.</strong> Quote one short phrase where a line break or punctuation makes a word land. What does it make the reader do, and why does that word matter?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Quote one short phrase where a line break or punctuation makes a word land. What does it make the reader do, and why does that word matter?" data-name="hikmet" data-cap="45" data-capmax="70" rows="3">In \&quot;Some Advice,\&quot; the </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; In \"Some Advice,\" the ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two sentences: one place where a line break or punctuation mark makes a word land, and what it does.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m4')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Three sentences, two poems">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Three sentences, two poems</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Three sentences, two poems</h2>
+
+      <p>Both poems are about being <strong>shut in</strong>, from two countries, 34 years apart. Write <strong>three sentences</strong>:</p>
+
+      <ol>
+        <li>One way their <strong>forms</strong> are different (refrain? rhyme? free verse?).</li>
+        <li>One <strong>shape choice</strong> from each poet (a line break, a run-on, a dash).</li>
+        <li>What <strong>both</strong> poems are really saying about being caged.</li>
+      </ol>
+
+      <p>The button drops your earlier answers in to start you off. Cut and change them into your three sentences.</p>
+
+      <p class="q"><strong>Q9.</strong> Three sentences comparing Caged Bird and Some Advice.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Three sentences comparing Caged Bird and Some Advice." data-seed="angelouform | angelou | hikmet" data-cap="70" data-capmax="100" rows="6">Angelou and Hikmet both write about being shut in, but </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Angelou and Hikmet both write about being shut in, but ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three sentences: one form difference, one shape choice from each poet, and what both poems are really about. Then Copy → Canvas → Submit.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Words for today &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Lyric</td><td>A short poem whose job is a feeling. One speaker, one moment, usually "I".</td></tr>
+      <tr><td class="h">Epic</td><td>A very long poem whose job is a story: a hero, a journey, a whole people's history.</td></tr>
+      <tr><td class="h">Form</td><td>A poem's shape rules: how many lines, how long they are, what rhymes, where the turn goes.</td></tr>
+      <tr><td class="h">Stanza</td><td>A group of lines. The word is Italian for "room".</td></tr>
+      <tr><td class="h">Turn</td><td>The place where a poem swerves: a twist, an answer, a surprise. The sonnet calls it the volta.</td></tr>
+      <tr><td class="h">Refrain</td><td>A word, line or whole stanza that comes back again and again.</td></tr>
+      <tr><td class="h">Free verse</td><td>No set rhyme or beat. The poet shapes it with line breaks and punctuation instead.</td></tr>
+      <tr><td class="h">Line break</td><td>Where the poet ends a line. The eye pauses there, so the last word of a line lands harder.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>Every form answer needs a clue</strong> you can point to: a line count, a rhyme, a repeated stanza, where the turn is.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;"><strong>Every punctuation answer needs an effect:</strong> not just "there's a dash" but "the dash makes the reader…".</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Typos and capitals don't cost you today. Ideas do the work.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 10A · Lesson 3";
+const LESSON_ID = "ENG10AH-L03";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze the characteristics and structures of different poetic forms (e.g., lyric, sonnet, epic) across cultures. [Critical Thinker]",
+  "O2": "Interpret how poets manipulate sentence structure and punctuation to shape rhythm, emphasis, and meaning."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:5 },
+  { label:"Previously on… and a poem's shape", mins:12, part:"intro" },
+  { label:"Break the Line", mins:15 },
+  { label:"Two caged birds", mins:13, part:"mastery" },
+  { label:"Three sentences, two poems", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Every poem has a job and a shape. Today is about the shape.", sheet: true, outcomes: ["O1"] },
+  mastery: { title: "Independent Mastery", sub: "Two poets, two countries, two caged birds. How they shaped them.", sheet: true, outcomes: ["O1", "O2"] },
+  homework: { title: "Homework", sub: "Three sentences comparing the two poems. Half built already.", sheet: false, outcomes: ["O1", "O2"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Still there. That's the same thinking you'll use on poems today."},
+  i1:{star:"★",msg:"Two jobs, two clues. You can sort any poem now."},
+  i2:{star:"★",msg:"You found the thing four cultures agree on. That's the key to the whole lesson."},
+  m1:{star:"★",msg:"You heard where the poem runs and where it stops. That's rhythm, and you caught it by ear."},
+  m2:{star:"★",msg:"Floor plan drawn. You found the room that keeps coming back."},
+  m3:{star:"★",msg:"You explained how punctuation and line breaks make meaning. That's today's second outcome, done."},
+  m4:{star:"★",msg:"A second culture, a second shape. You read free verse for how it's built."},
+  h1:{star:"★",msg:"Turned in. You compared two poets from two cultures by how they built their poems."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/two-birds-split.svg", "alt": "A storybook picture split on a diagonal: a bright bird flying free over an orange sunset on one side, and a bird singing inside a cage by a barred window at night on the other, with one green leaf outside the bars"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
