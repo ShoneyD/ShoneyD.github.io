@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOR1B-L03 · Every Day, By Bus</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">KOR1B-L03</p>
+  <h1 id="pagetitle">Korean 1B · Lesson 3</h1>
+  <p class="sub" id="pagesub">Every Day, By Bus.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Quick review: places, 에 and 에서">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Quick review: places, 에 and 에서</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Quick review: places, 에 and 에서</h2>
+
+      <p>Two rules you already know. <strong>Going to</strong> or <strong>being at</strong> a place: 에. <strong>Doing something</strong> at a place: 에서.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:600px;margin:0 auto">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.7rem;text-align:center">
+    <div style="font-size:1.8rem">🚶➡️🏥</div>
+    <div style="font-size:1.3rem"><strong>병원에</strong> 가요</div>
+    <div style="color:var(--soft);font-size:.9rem">going <strong>to</strong> a place</div>
+  </div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.7rem;text-align:center">
+    <div style="font-size:1.8rem">📚✏️</div>
+    <div style="font-size:1.3rem"><strong>도서관에서</strong> 공부해요</div>
+    <div style="color:var(--soft);font-size:.9rem"><strong>doing</strong> something there</div>
+  </div>
+</div>
+      <figcaption>에 = to / at. 에서 = something is happening there.</figcaption>
+      </figure>
+
+      <p>Use a place from the map. Say you're going there right now.</p>
+
+      <p class="q"><strong>Q1.</strong> 🚶 Going to a place.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. 🚶 Going to a place." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Now one thing you <strong>do</strong> at a place.</p>
+
+      <p class="q"><strong>Q2.</strong> 🎤 Doing something at a place.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. 🎤 Doing something at a place." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two sentences typed: one going somewhere, one doing something somewhere.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="다녀요: the places you go again and again">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; 다녀요: the places you go again and again</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; 다녀요: the places you go again and again</h2>
+
+      <p><strong>가요</strong> is one trip. <strong>다녀요</strong> is a place you go <strong>again and again</strong>: school, work, a club, lessons.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 600 150" role="img" aria-label="Two weekly calendars. Top row, labelled 가요: one arrow on one day only. Bottom row, labelled 다녀요: an arrow going and coming back on Monday through Friday.">
+  <g font-size="15" style="fill:var(--soft)">
+    <text x="130" y="20">월</text><text x="200" y="20">화</text><text x="270" y="20">수</text><text x="340" y="20">목</text><text x="410" y="20">금</text>
+  </g>
+  <text x="10" y="62" font-size="24" style="fill:var(--ink)"><tspan font-weight="700" style="fill:var(--calm)">가요</tspan></text>
+  <text x="262" y="62" font-size="26">➡️</text>
+  <text x="480" y="62" font-size="15" style="fill:var(--soft)">one trip</text>
+  <text x="10" y="125" font-size="24" style="fill:var(--ink)"><tspan font-weight="700" style="fill:var(--warn)">다녀요</tspan></text>
+  <text x="122" y="125" font-size="26">🔁</text><text x="192" y="125" font-size="26">🔁</text><text x="262" y="125" font-size="26">🔁</text><text x="332" y="125" font-size="26">🔁</text><text x="402" y="125" font-size="26">🔁</text>
+  <text x="480" y="125" font-size="15" style="fill:var(--soft)">a routine</text>
+</svg>
+      <figcaption>다니다 → 다니 + 어요 → <strong>다녀요</strong>. Same squeeze as 마시다 → 마셔요.</figcaption>
+      </figure>
+
+      <p>Name one place you really go every week, with <strong>에 다녀요</strong>. <em>(학원 = lessons/academy, 회사 = company, 체육관 = gym.)</em></p>
+
+      <p class="q"><strong>Q3.</strong> 🔁 A place you go regularly.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 저는 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. 🔁 A place you go regularly." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence with 다녀요 about a place you really go every week.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i3" data-title="(으)로: how you get there">
+    <button class="donebar" onclick="LL.toggle('i3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; (으)로: how you get there</strong>
+      <span class="sum" id="sum-i3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; (으)로: how you get there</h2>
+
+      <p>New words, all vehicles: <strong>버스</strong> (bus) · <strong>지하철</strong> (subway) · <strong>택시</strong> (taxi) · <strong>자전거</strong> (bike) · <strong>차</strong> (car) · <strong>기차</strong> (train) · <strong>비행기</strong> (plane). Walking is its own phrase: <strong>걸어서</strong> (on foot).</p>
+
+      <p>To say <strong>by</strong> a vehicle, add <strong>로</strong> or <strong>으로</strong>. The last sound decides, the same way it does for 이/가.</p>
+
+      <figure class="dia">
+<table style="border-collapse:collapse;max-width:580px;margin:0 auto;font-size:1.1rem">
+  <tr><th style="padding:.4rem .7rem;border:1px solid var(--line)">Last block ends in…</th><th style="padding:.4rem .7rem;border:1px solid var(--line)">Add</th><th style="padding:.4rem .7rem;border:1px solid var(--line)">Examples</th></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">a vowel</td><td style="padding:.4rem .7rem;border:1px solid var(--line)"><strong>로</strong></td><td style="padding:.4rem .7rem;border:1px solid var(--line)">🚌 버스로 · 🚕 택시로 · 🚲 자전거로</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">ㄹ</td><td style="padding:.4rem .7rem;border:1px solid var(--line)"><strong>로</strong></td><td style="padding:.4rem .7rem;border:1px solid var(--line)">🚇 지하철로</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">any other consonant</td><td style="padding:.4rem .7rem;border:1px solid var(--line)"><strong>으로</strong></td><td style="padding:.4rem .7rem;border:1px solid var(--line)">🏠 집으로 (toward home)</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">walking</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">nothing</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">🚶 걸어서 가요</td></tr>
+</table>
+      <figcaption>저는 <strong>버스로</strong> 학교에 다녀요. = I go to school by bus.</figcaption>
+      </figure>
+
+      <p>Pick the ending for the subway.</p>
+
+      <p class="q"><strong>Q4.</strong> 🚇 지하철___ 학교에 가요.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. 🚇 지하철___ 학교에 가요." data-right="2vw9">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="로">로</option>
+          <option value="으로">으로</option>
+          <option value="에">에</option>
+          <option value="에서">에서</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. 🚇 지하철___ 학교에 가요. — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="으로" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>으로 is for a last block ending in a consonant other than ㄹ.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at the very bottom of 철. Which letter is it, and what does the chart say about that one?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="에" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>에 marks where you're going, and 학교에 already does that job.</p>
+        <p class="worked-hint"><strong>Hint:</strong> This blank is about HOW you travel. Which ending means "by"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="에서" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>에서 is for where something happens, but nobody is doing anything inside the subway here.</p>
+        <p class="worked-hint"><strong>Hint:</strong> You're riding it to get somewhere. Which ending means "by"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p>Why that one? Point at the letter that decided it.</p>
+
+      <p class="q"><strong>Q5.</strong> Why that ending?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 지하철 ends in ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Why that ending?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Your teacher asks you <strong>어떻게 학교에 가요?</strong> (How do you get to school?) Answer out loud in a whole sentence, with 로 or 걸어서. Then ask your teacher the same question and listen for the vehicle in the answer.</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> 🎙️ How do you get to school? (Said out loud with your teacher.)</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q6. 🎙️ How do you get to school? (Said out loud with your teacher.)" data-said placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One 로/으로 choice made with a reason, and one sentence about how you get somewhere.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i3')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="My week, getting around">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; My week, getting around</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; My week, getting around</h2>
+
+      <p>Write <strong>one sentence per box</strong>. The pictures give you the idea. The Korean is yours.</p>
+
+      <figure class="dia">
+<div style="max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;text-align:center;font-size:.9rem">
+  <div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.4rem"><div style="font-size:1.8rem">🔁🏫</div>every week</div>
+  <div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.4rem"><div style="font-size:1.8rem">🔁🚌</div>every week, and how</div>
+  <div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.4rem"><div style="font-size:1.8rem">📅➡️</div>one trip, tomorrow</div>
+  <div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:.4rem"><div style="font-size:1.8rem">💭🇰🇷</div>a wish</div>
+</div>
+      <figcaption>내일 = tomorrow · 어떻게 = how</figcaption>
+      </figure>
+
+      <p>A place you go every week.</p>
+
+      <p class="q"><strong>Q7.</strong> 🔁🏫 Every week.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. 🔁🏫 Every week." data-name="routine" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>The same kind of place, or a different one, and <strong>how</strong> you get there.</p>
+
+      <p class="q"><strong>Q8.</strong> 🔁🚌 Every week, and how you get there.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. 🔁🚌 Every week, and how you get there." data-name="how" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Tomorrow you make <strong>one</strong> trip somewhere. Say where, and how. <em>(One trip, so which verb?)</em></p>
+
+      <p class="q"><strong>Q9.</strong> 📅 One trip tomorrow.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. 📅 One trip tomorrow." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Last one, a wish: how do you want to get somewhere in Seoul? Use <strong>-고 싶어요</strong>.</p>
+
+      <p class="q"><strong>Q10.</strong> 💭 A Seoul wish, with how.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. 💭 A Seoul wish, with how." data-name="wish" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Four sentences typed in Korean: two with 다녀요, two that say how you get somewhere.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Three lines, started together">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Three lines, started together</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Three lines, started together</h2>
+
+      <p>Click the button to bring back your sentences from class. Then <strong>change one word in each</strong> so it's a new sentence: a different place, a different vehicle, or a different day.</p>
+
+      <p class="q"><strong>Q11.</strong> Three new lines: your week and how you get around.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Three new lines: your week and how you get around." data-seed="routine | how | wish" placeholder="Type here…" rows="6"></textarea></div>
+
+      <p>Ask Sean a question for next class using <strong>어떻게</strong> (how).</p>
+
+      <p class="q"><strong>Q12.</strong> A question for Sean with 어떻게.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. A question for Sean with 어떻게." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three lines typed below, and Journal Week: Places finished in your notebook by next class.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>다녀요 and (으)로 on one card &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">가요</td><td>One trip: 지금 병원에 가요. (I'm going to the hospital now.)</td></tr>
+      <tr><td class="h">다녀요</td><td>Going again and again, as a routine: 학교에 다녀요. (I go to school.) From 다니다.</td></tr>
+      <tr><td class="h">Vehicle + 로</td><td>Last block ends in a vowel or ㄹ: 버스로 · 택시로 · 차로 · 지하철로.</td></tr>
+      <tr><td class="h">Vehicle + 으로</td><td>Last block ends in any other consonant: 집으로 (toward home). Most vehicles end in a vowel, so 로 is common.</td></tr>
+      <tr><td class="h">Walking</td><td>걸어서 on its own: 걸어서 가요. No 로.</td></tr>
+      <tr><td class="h">All together</td><td>저는 버스로 학교에 다녀요. (I go to school by bus.)</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Ask yourself: is this a routine? → 다녀요. Is the place's last block a vowel or ㄹ? → 로.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Korean 1B · Lesson 3";
+const LESSON_ID = "KOR1B-L03";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "K4-5": "Use 에 for going to a place and for where something is (있어요 / 없어요).",
+  "K4-6": "Use 에서 for the place where an action happens.",
+  "K4-9": "Use 다니다 (다녀요) for places you go to regularly.",
+  "K4-10": "Use (으)로 to say how you get somewhere, choosing 로 or 으로 from the last sound."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:5 },
+  { label:"Review, then 다녀요 and (으)로", mins:15, part:"intro" },
+  { label:"Seoul Wish List (review)", mins:13 },
+  { label:"My week, getting around", mins:12, part:"mastery" },
+  { label:"Start homework together", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "A fast review, then two new pieces: going somewhere regularly, and how you get there.", sheet: true, outcomes: ["K4-5", "K4-6", "K4-9", "K4-10"] },
+  mastery: { title: "Independent Mastery", sub: "Your real week in Korean: where you go, and how you get there.", sheet: false, outcomes: ["K4-5", "K4-6", "K4-9", "K4-10"] },
+  homework: { title: "Homework", sub: "Three typed lines started in class, then finish Journal Week: Places on paper.", sheet: true, outcomes: ["K4-9", "K4-10"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"Review done. Everything from the last two lessons is still there."},
+  i2:{star:"★",msg:"다녀요 unlocked. Now you can talk about your routine."},
+  i3:{star:"★",msg:"Now you can say how you get there. That's a whole new kind of sentence."},
+  m1:{star:"★",msg:"Your real week, in Korean, with no help on screen."},
+  h1:{star:"★",msg:"Homework started. One line done before class even ended."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/seoul-commute.jpg", "alt": "A storybook Seoul morning: a green bus, a subway train on a bridge over the Han River, a girl on a bike, a taxi and people walking, with Namsan Tower on the hill"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
