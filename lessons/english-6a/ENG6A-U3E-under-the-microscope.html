@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG6A-U3E · Under the Microscope</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG6A-U3E</p>
+  <h1 id="pagetitle">English 6A · Lesson ENG6A-U3E</h1>
+  <p class="sub" id="pagesub">Under the Microscope.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Slow eyes: the four passes">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Slow eyes: the four passes</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Slow eyes: the four passes</h2>
+
+      <p>Writing fast is fine for a first draft. The trouble is that fast writing makes the <strong>same four kinds of mistakes</strong> every time, and eyes that are moving fast slide right past them.</p>
+
+      <p>The fix is a microscope, not a search party. You look for <strong>one kind</strong> of mistake at a time.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;max-width:640px;margin:0 auto;text-align:center">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🔠</div><strong>Pass 1</strong><div style="color:var(--soft);font-size:.9rem">Capitals</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">👂</div><strong>Pass 2</strong><div style="color:var(--soft);font-size:.9rem">Sound-alikes</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🛑</div><strong>Pass 3</strong><div style="color:var(--soft);font-size:.9rem">Sentence ends</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--soft);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🧹</div><strong>Pass 4</strong><div style="color:var(--soft);font-size:.9rem">Leftovers</div></div>
+</div>
+      <figcaption>One kind of mistake per pass. The reference card below has what each pass looks for.</figcaption>
+      </figure>
+
+      <p>Here's a lab report from a made-up sixth grader who was in a hurry. It has <strong>10 mistakes</strong> in it. Run the passes one at a time, then type the whole paragraph again with every mistake fixed.</p>
+
+      <figure class="dia">
+<div style="max-width:620px;margin:0 auto;border:2px dashed var(--line);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;font-size:1.1rem;line-height:1.7">
+my friend and i built a lego robot for the science fair. We thought it would win so we didnt test it before the demo. And fell off in front of the judges. it was hard to right the report after that. Their was a lot to fix, we fixed it in one night.
+</div>
+      <figcaption>🔬 Hint: "And fell off…" — what fell off? The sentence never says.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> The paragraph, with every mistake fixed.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My friend and I ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. The paragraph, with every mistake fixed." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Which pass found the most mistakes? Count them.</p>
+
+      <p class="q"><strong>Q2.</strong> Which pass found the most, and how many?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Pass ___ found the most: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Which pass found the most, and how many?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Last one in this part is a reading test, not a writing test. <strong>Read the directions twice before you type.</strong></p>
+
+      <p>Write <strong>one</strong> sentence about the robot that does <strong>not</strong> use the word <em>robot</em>, and that says what the two kids should have done <strong>before</strong> the demo.</p>
+
+      <p class="q"><strong>Q3.</strong> One sentence. Read the directions again first.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. One sentence. Read the directions again first." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The paragraph retyped with every mistake fixed, and one line saying which pass found the most.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Claim check: does the text say that?">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Claim check: does the text say that?</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Claim check: does the text say that?</h2>
+
+      <p>Careful readers do one thing fast readers skip: <strong>before a claim goes into an essay, they find the exact words that prove it.</strong> If the words aren't there, the claim changes.</p>
+
+      <p>Open your copies of <strong>"The Jacket"</strong> and <strong>"Oranges."</strong> For each claim, decide if the text backs it up, then type the <strong>exact words</strong> from the text that prove your pick.</p>
+
+      <figure class="dia">
+<div style="max-width:600px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:.5rem;align-items:center;text-align:center">
+  <div style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:.6rem">💬 <strong>Claim</strong><div style="color:var(--soft);font-size:.9rem">what someone says the text says</div></div>
+  <div style="font-size:1.6rem">🔬</div>
+  <div style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:.6rem">📖 <strong>Proof</strong><div style="color:var(--soft);font-size:.9rem">the exact words, in quotation marks</div></div>
+</div>
+      <figcaption>No proof words, no claim.</figcaption>
+      </figure>
+
+      <p><strong>Claim A (“The Jacket”):</strong> The narrator asked his mother for a green jacket.</p>
+
+      <p class="q"><strong>Q4.</strong> Claim A is…</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. Claim A is…" data-right="1t09rgh">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Supported by the text">Supported by the text</option>
+          <option value="Not supported by the text">Not supported by the text</option>
+          <option value="Partly supported: right jacket, wrong color">Partly supported: right jacket, wrong color</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. Claim A is… — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Supported by the text" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>He does end up with a green jacket, so the claim sounds right. But the claim says he ASKED for green.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the part before his mother comes home with it. What kind of jacket does he describe wanting?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Partly supported: right jacket, wrong color" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Close look! But check the first half too: is it even the same kind of jacket he wanted?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the sentence where he says what he asked for, and compare it with what he got, piece by piece.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> Proof for Claim A: the exact words, and what they show.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The text says “____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Proof for Claim A: the exact words, and what they show." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Claim B (“Oranges”):</strong> The girl picks a chocolate that costs more money than the boy has.</p>
+
+      <p class="q"><strong>Q6.</strong> Claim B is…</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q6. Claim B is…" data-right="1ud8378">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Supported by the text">Supported by the text</option>
+          <option value="Not supported by the text">Not supported by the text</option>
+          <option value="Partly supported: she picks candy, but he has enough">Partly supported: she picks candy, but he has enough</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q6. Claim B is… — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Not supported by the text" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Re-read the drugstore part slowly. The poem tells you two money amounts.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the price of the chocolate and what's in his pocket, then compare them.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Partly supported: she picks candy, but he has enough" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Check the numbers again. If he had enough, would he need to do anything unusual at the counter?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the two amounts of money the poem names.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q7.</strong> Proof for Claim B: the exact words.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The text says “____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Proof for Claim B: the exact words." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Claim C (“Oranges”):</strong> The boy pays for the chocolate with coins only.</p>
+
+      <p class="q"><strong>Q8.</strong> Claim C is…</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q8. Claim C is…" data-right="1t09rgh">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Supported by the text">Supported by the text</option>
+          <option value="Not supported by the text">Not supported by the text</option>
+          <option value="Partly supported: coins, plus a note">Partly supported: coins, plus a note</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q8. Claim C is… — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Supported by the text" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>He does put a coin down, so this one is easy to slide past.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at exactly what he sets on the counter. Is it only money?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Partly supported: coins, plus a note" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good instinct that something else is on the counter. Is it a note, though?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Re-read what he takes out of his jacket at the counter, and think about the poem's title.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q9.</strong> Proof for Claim C: the exact words, and why this moment matters.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The text says “____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Proof for Claim C: the exact words, and why this moment matters." data-name="claimcheck" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three picks, and for each one the exact words from the text that prove it.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Microscope your rough draft">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Microscope your rough draft</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Microscope your rough draft</h2>
+
+      <p>Now your own <strong>compare-and-contrast essay.</strong> Open your rough draft.</p>
+
+      <p>Pick <strong>one body paragraph.</strong> Copy it into the first box exactly as it is now, mistakes and all.</p>
+
+      <p class="q"><strong>Q10.</strong> Before: one paragraph from your draft, unchanged.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Before: one paragraph from your draft, unchanged." data-name="before" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Run all four passes on that paragraph, <strong>one at a time.</strong> Write the fixed paragraph here, then list every fix you made, like this: <em>right → write (Pass 2)</em>.</p>
+
+      <p class="q"><strong>Q11.</strong> After: the fixed paragraph, then your fix list (at least four).</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="before"><p class="lab">Your paragraph, before</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Fixed paragraph: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. After: the fixed paragraph, then your fix list (at least four)." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Last: find <strong>one claim</strong> in your essay about what happens in "The Jacket" or "Oranges." Check it against the text, the same way you did in Guided Practice. Then say if you kept it or changed it.</p>
+
+      <p class="q"><strong>Q12.</strong> Claim check on your own essay.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My essay says ___. The text says “___.” So I ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Claim check on your own essay." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph from your draft before and after, at least four fixes listed, and one claim checked against the text.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Course replay">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Course replay</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Course replay</h2>
+
+      <p>Before the final, you're going to <strong>replay</strong> three things you already did this semester, like re-watching game footage. For each one: open it in Canvas, run the microscope passes on it, and fix <strong>one</strong> sentence. Then name the skill it practised.</p>
+
+      <p>Pick any three:</p>
+
+      <figure class="dia">
+<table style="border-collapse:collapse;max-width:620px;margin:0 auto;font-size:1rem">
+  <tr><th style="padding:.4rem .7rem;border:1px solid var(--line)">Assignment</th><th style="padding:.4rem .7rem;border:1px solid var(--line)">Skill it practised</th></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">🌲 Figurative Language Paragraph</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">metaphor, simile, personification</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">🌧️ Brown Girl Dreaming Questions</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">tone and word choice in poems</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">📘 Analyzing Tone in Your Novel</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">tone, with evidence</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">⚡ Unit 2 body paragraph (Percy Jackson)</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">point vs. summary</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">🔁 The Swap Test</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">diction and tone</td></tr>
+</table>
+      <figcaption>Open each one from Grades → click the assignment → your submission.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q13.</strong> Three replays. For each: the assignment, the old sentence, your fixed sentence, and the skill.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Replay 1: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. Three replays. For each: the assignment, the old sentence, your fixed sentence, and the skill." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Which skill from this semester got <strong>stronger</strong>? Give one piece of proof from your work.</p>
+
+      <p class="q"><strong>Q14.</strong> The skill that grew, and your proof.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The skill that grew the most is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q14. The skill that grew, and your proof." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three old assignments re-checked, one fix each, and one sentence about which skill grew the most.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>The four microscope passes and the claim check &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">🔠 Pass 1: Capitals</td><td>First word of every sentence, I, names (Gary Soto, Lego), and titles (“Oranges”).</td></tr>
+      <tr><td class="h">👂 Pass 2: Sound-alikes</td><td>right / write · there / their / they're · feel / fell · to / too · its / it's. Read each one and ask: which one do I mean?</td></tr>
+      <tr><td class="h">🛑 Pass 3: Sentence ends</td><td>Two sentences glued with <em>so</em> or a comma? Split them. A sentence starting with <em>And</em> that has no subject? Join it to the one before.</td></tr>
+      <tr><td class="h">🧹 Pass 4: Leftovers</td><td>Any line with no verb, or a note to yourself (E – Example, questions to yourself)? Turn it into a sentence or delete it.</td></tr>
+      <tr><td class="h">🔬 The claim check</td><td>Before a claim goes in: find the exact words in the text that prove it. No words? Change the claim.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">One pass at a time. Hunting four kinds of mistakes at once is how they get missed.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 6A · Lesson ENG6A-U3E";
+const LESSON_ID = "ENG6A-U3E";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Edit my own writing in separate passes (capitals, sound-alike words, sentence ends, leftovers) instead of all at once.",
+  "O2": "Check a claim against the exact words of the text before I write it in an essay.",
+  "O3": "Review my work from the semester and fix it using the same passes."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"Slow eyes: the four passes", mins:10, part:"intro" },
+  { label:"Claim check: does the text say that?", mins:12, part:"guided" },
+  { label:"Microscope your rough draft", mins:18, part:"mastery" },
+  { label:"Start the course replay", mins:6, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Fast writing makes the same four mistakes. Slow eyes catch them, one kind at a time.", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "Three claims about Soto. Check each one against the actual words.", sheet: true, outcomes: ["O2"] },
+  mastery: { title: "Independent Mastery", sub: "Your own rough draft, under the microscope.", sheet: true, outcomes: ["O1", "O2"] },
+  homework: { title: "Homework", sub: "Course replay. Three old assignments, one fix each.", sheet: true, outcomes: ["O1", "O3"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"Four passes, four kinds of mistakes. That's the whole microscope."},
+  g1:{star:"★",msg:"Three claims checked against the real words. That's what careful readers do."},
+  m1:{star:"★",msg:"Your own draft, checked like a scientist checks data."},
+  h1:{star:"★",msg:"Replay started. Your old work just got a second look."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/microscope-jacket-oranges.jpg", "alt": "A brass microscope on a desk beside a green jacket and two oranges, with a snowy window behind"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "workshop";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

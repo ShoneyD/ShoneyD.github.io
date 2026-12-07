@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG12B-L01 · Sound Is a Weapon</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG12B-L01</p>
+  <h1 id="pagetitle">English 12B · Lesson 1</h1>
+  <p class="sub" id="pagesub">Sound Is a Weapon.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="You already hear these">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; You already hear these</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; You already hear these</h2>
+
+      <p>Poems use <strong>four sound tricks</strong> over and over. You already know them. You just haven't had names for them.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;max-width:660px;margin:0 auto;text-align:center">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🔁</div><strong>Repetition</strong><div style="color:var(--soft);font-size:.9rem">“Let's go, let's go, let's go!”</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🅱️</div><strong>Alliteration</strong><div style="color:var(--soft);font-size:.9rem"><strong>B</strong>est <strong>B</strong>uy</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🅰️</div><strong>Assonance</strong><div style="color:var(--soft);font-size:.9rem">vowel sounds: “sl<strong>ee</strong>p, d<strong>ee</strong>p, dr<strong>ea</strong>m”</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--soft);border-radius:12px;background:var(--card);padding:.6rem"><div style="font-size:1.8rem">🔨</div><strong>Consonance</strong><div style="color:var(--soft);font-size:.9rem">consonant sounds: “bla<strong>ck</strong> ja<strong>ck</strong>et, <strong>c</strong>old”</div></div>
+</div>
+      <figcaption>Hook: <strong>A</strong>ssonance is the <strong>A</strong>-E-I-O-U one. Consonance is everything else.</figcaption>
+      </figure>
+
+      <p>Word bank for this part: <strong>repetition · alliteration · assonance · consonance</strong></p>
+
+      <p class="q"><strong>Q1.</strong> Which device is in the name <strong>Dunkin' Donuts</strong>?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q1. Which device is in the name Dunkin&#x27; Donuts?" placeholder="Type here…"></div>
+
+      <p>Make up a sports team name with <strong>alliteration</strong>. Say it out loud first.</p>
+
+      <p class="q"><strong>Q2.</strong> Your team name.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q2. Your team name." placeholder="Type here…"></div>
+
+      <p>Crowds chant <strong>“De-fense! De-fense!”</strong> Which device is that, and why does a crowd use it?</p>
+
+      <p class="q"><strong>Q3.</strong> The device, and why it works for a crowd.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. The device, and why it works for a crowd." rows="3">It&#x27;s ___, because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; It's ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three short answers: one device named, one team name made up, one because.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Same trick, opposite feeling">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Same trick, opposite feeling</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Same trick, opposite feeling</h2>
+
+      <p>Edgar Allan Poe wrote a whole poem about bells. In the first part they're <strong>silver</strong> sleigh bells. Later they become <strong>iron</strong> funeral bells. Same trick, opposite feeling.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:640px;margin:0 auto">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.8rem">
+    <div style="font-size:1.6rem;text-align:center">🔔✨🛷</div>
+    <div style="font-style:italic;line-height:1.6">Hear the sledges with the bells—<br>Silver bells!<br>What a world of merriment their melody foretells!<br>How they tinkle, tinkle, tinkle,<br>In the icy air of night!</div>
+  </div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.8rem">
+    <div style="font-size:1.6rem;text-align:center">🔔⚫🕯️</div>
+    <div style="font-style:italic;line-height:1.6">Hear the tolling of the bells—<br>Iron bells!<br>What a world of solemn thought their monody compels!</div>
+  </div>
+</div>
+      <figcaption>Edgar Allan Poe, “The Bells” (1849). <em>Sledges</em> = sleighs. <em>Monody</em> = a sad song.</figcaption>
+      </figure>
+
+      <p>Which word does Poe <strong>repeat</strong> in the silver bells?</p>
+
+      <p class="q"><strong>Q4.</strong> The repeated word.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. The repeated word." placeholder="Type here…"></div>
+
+      <p>Read both out loud. How does each set of bells <strong>feel</strong>? Point to one sound or word that makes it feel that way.</p>
+
+      <p class="q"><strong>Q5.</strong> Silver bells vs. iron bells.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Silver bells vs. iron bells." rows="3">The silver bells feel ___ because ___. The iron bells feel ___ because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The silver bells feel ___ because ___. The iron bells feel ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The repeated word found, and one sentence comparing the two kinds of bells.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Sound as a weapon: Owen">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Sound as a weapon: Owen</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Sound as a weapon: Owen</h2>
+
+      <p>Wilfred Owen was a British soldier in World War I. These are the first lines of his poem about soldiers walking back from the front line, exhausted, just before a gas attack.</p>
+
+      <figure class="dia">
+<div style="max-width:600px;margin:0 auto;border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;font-style:italic;line-height:1.75;font-size:1.08rem">
+Bent double, like old beggars under sacks,<br>
+Knock-kneed, coughing like hags, we cursed through sludge,<br>
+Till on the haunting flares we turned our backs,<br>
+And towards our distant rest began to trudge.<br>
+Men marched asleep. Many had lost their boots,<br>
+But limped on, blood-shod. All went lame; all blind;<br>
+…<br>
+Gas! GAS! Quick, boys!
+</div>
+      <figcaption>Wilfred Owen, “Dulce et Decorum Est” (written 1917). <em>Hags</em> = old women. <em>Blood-shod</em> = their feet were covered in blood instead of boots.</figcaption>
+      </figure>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Your teacher reads it out loud first. Then you read it, and <strong>lean on the hard sounds</strong>: the k's and g's in lines 1 and 2. Say which line was hardest to get your mouth around.</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> 🎙️ Read it out loud. Which line was hardest to say?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q6. 🎙️ Read it out loud. Which line was hardest to say?" data-said placeholder="Type here…"></div>
+
+      <p>Find <strong>three words</strong> in lines 1–2 with hard <strong>k</strong> or <strong>g</strong> sounds. That's <strong>consonance</strong>.</p>
+
+      <p class="q"><strong>Q7.</strong> Three hard-sound words.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q7. Three hard-sound words." placeholder="Type here…"></div>
+
+      <p>How do those hard sounds make the soldiers' walk <strong>feel</strong> to a reader?</p>
+
+      <p class="q"><strong>Q8.</strong> The feeling, and why the sounds create it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. The feeling, and why the sounds create it." rows="3">The hard sounds make the walk feel ___ because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The hard sounds make the walk feel ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>The last line is <strong>“Gas! GAS!”</strong> Which device is that, and why does the second one have capital letters?</p>
+
+      <p class="q"><strong>Q9.</strong> The device in “Gas! GAS!” and what the capitals do.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. The device in “Gas! GAS!” and what the capitals do." rows="3">It&#x27;s ___. The capitals </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; It's ___. The capitals ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p><strong>This one's meant to be hard.</strong> Here's the opening of the course poem, Wordsworth's <strong>“Tintern Abbey”</strong> (1798). It repeats a word too:</p>
+
+      <figure class="dia">
+<div style="max-width:560px;margin:0 auto;border:1px solid var(--line);border-left:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.8rem 1.1rem;font-style:italic;line-height:1.7">
+Five years have past; five summers, with the length<br>
+Of five long winters!
+</div>
+      <figcaption>William Wordsworth, “Lines Composed a Few Miles above Tintern Abbey” (1798).</figcaption>
+      </figure>
+
+      <p>Both poets use repetition. Why does Wordsworth's feel <strong>slow</strong>, when Owen's “Gas! GAS!” feels <strong>fast</strong>?</p>
+
+      <p class="q"><strong>Q10.</strong> ⭐ Challenge: same device, opposite speed. Why?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. ⭐ Challenge: same device, opposite speed. Why?" rows="3">Wordsworth&#x27;s feels slow because ___, but Owen&#x27;s feels fast because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Wordsworth's feels slow because ___, but Owen's feels fast because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The poem read out loud, three harsh-sound words found, and the feeling explained with a because.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Four lines of your own">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Four lines of your own</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Four lines of your own</h2>
+
+      <p>Write <strong>four lines</strong> about something <strong>intense</strong> (the last seconds of a close game, a storm, an engine at night, a long day at work, anything). Use <strong>at least two different sound devices</strong> to make the reader <strong>feel</strong> it.</p>
+
+      <p>Stuck for words? Open <strong>Sound Lab</strong>, the next assignment in this module: spin a theme or type your own, and use its word bank and checker. Then paste your four lines here.</p>
+
+      <p class="q"><strong>Q11.</strong> Your four lines.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Your four lines." data-name="poem" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Label it: which <strong>two devices</strong> did you use, on which words, and what <strong>feeling</strong> do they make?</p>
+
+      <p class="q"><strong>Q12.</strong> Your two devices and the feeling.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="poem"><p class="lab">Your poem</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Your two devices and the feeling." rows="3">I used ___ on the words ___ and ___ on ___. Together they make it feel </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; I used ___ on the words ___ and ___ on ___. Together they make it feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A 4-line poem with at least two different sound devices, and a label saying which ones and what feeling they make.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Tintern Abbey hunt">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Tintern Abbey hunt</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Tintern Abbey hunt</h2>
+
+      <p>Open <strong>“Tintern Abbey”</strong> in your Savvas book (Poetry Collection 1). In the <strong>first stanza</strong>, find <strong>one more</strong> sound device. (The <em>five, five, five</em> repetition doesn't count; you already have it.)</p>
+
+      <p class="q"><strong>Q13.</strong> Quote it, name the device, and say the feeling.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. Quote it, name the device, and say the feeling." rows="3">“___” uses ___, which makes it feel </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; “___” uses ___, which makes it feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Which of today's three poems (Poe, Owen, Wordsworth) hit you hardest, and which sound did it?</p>
+
+      <p class="q"><strong>Q14.</strong> The poem that hit hardest, and the sound that did it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q14. The poem that hit hardest, and the sound that did it." rows="3">___ hit hardest because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; ___ hit hardest because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One more sound device from the first stanza of “Tintern Abbey,” quoted, named and explained.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>The four sound devices &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">🔁 Repetition</td><td>The same word or phrase again: <em>tinkle, tinkle, tinkle</em> · <em>Gas! GAS!</em></td></tr>
+      <tr><td class="h">🅱️ Alliteration</td><td>Same FIRST sound at the start of nearby words: <strong>B</strong>est <strong>B</strong>uy · <strong>D</strong>unkin' <strong>D</strong>onuts · <strong>m</strong>en <strong>m</strong>arched.</td></tr>
+      <tr><td class="h">🅰️ Assonance</td><td>Same VOWEL sound inside nearby words: f<strong>i</strong>ve, l<strong>i</strong>ke, n<strong>i</strong>ght. Hook: <strong>A</strong>ssonance = <strong>A</strong>, E, I, O, U.</td></tr>
+      <tr><td class="h">🔨 Consonance</td><td>Same CONSONANT sound anywhere in nearby words: kno<strong>ck</strong>, <strong>c</strong>oughing, <strong>c</strong>ursed, sa<strong>ck</strong>s.</td></tr>
+      <tr><td class="h">🎯 The so-what</td><td>Device + the sound it repeats + the words it's on = the feeling. Soft sounds slow you down; hard sounds hit.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Go by SOUND, not spelling: the k in <em>knock</em> is silent, so <em>knock-kneed</em> is an n sound.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 12B · Lesson 1";
+const LESSON_ID = "ENG12B-L01";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "P1": "Identify repetition, alliteration, assonance and consonance in a poem.",
+  "P2": "Explain how a sound device creates a feeling or meaning, with a because.",
+  "P3": "Use two sound devices on purpose in my own lines."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"You already hear these", mins:12, part:"intro" },
+  { label:"Sound as a weapon: Owen", mins:14, part:"guided" },
+  { label:"Four lines of your own", mins:15, part:"mastery" },
+  { label:"Start Tintern Abbey hunt", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Four sound tricks you've heard your whole life. Same trick, opposite feelings.", sheet: true, outcomes: ["P1", "P2"] },
+  guided: { title: "Guided Practice", sub: "A poet turns harsh sounds into exhaustion you can hear.", sheet: true, outcomes: ["P1", "P2"] },
+  mastery: { title: "Independent Mastery", sub: "Four lines about something intense. Two devices, on purpose.", sheet: true, outcomes: ["P2", "P3"] },
+  homework: { title: "Homework", sub: "One more device, hunted in the course poem.", sheet: true, outcomes: ["P1", "P2"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"You've been hearing poetry tricks in ads and team names your whole life."},
+  i2:{star:"★",msg:"The big idea: the device doesn't decide the feeling. The sounds it repeats do."},
+  g1:{star:"★",msg:"You just heard a poet make exhaustion out of K sounds. That's the skill."},
+  m1:{star:"★",msg:"Four lines, two devices, on purpose. That's a poet's move."},
+  h1:{star:"★",msg:"Hunt started. One device found in the course poem already."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/bells-and-trench.jpg", "alt": "A painting split diagonally: a sleigh with silver bells in a snowy village at night, and a muddy First World War trench at dusk under green flares"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
