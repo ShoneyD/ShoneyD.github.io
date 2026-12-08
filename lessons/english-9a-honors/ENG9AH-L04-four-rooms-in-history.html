@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG9AH-L04 · Four Rooms in History</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG9AH-L04</p>
+  <h1 id="pagetitle">Honors English 9A · Lesson 4</h1>
+  <p class="sub" id="pagesub">Four Rooms in History.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Last class you argued FDR's purpose. Purpose isn't just "to persuade". It's <strong>who</strong> he wanted to do <strong>what</strong>.</p>
+
+      <p class="q">W1. In one sentence: what was FDR's purpose on December 8, 1941?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; FDR wanted ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="W1. In one sentence: what was FDR&#x27;s purpose on December 8, 1941?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence: who FDR wanted to do what.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Text + context + audience">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Text + context + audience</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Text + context + audience</h2>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 260" width="100%" style="max-width:40rem;display:block;margin:1rem auto" role="img" aria-label="A triangle. Its three corners are Text (the words), Context (the moment) and Audience (who's listening). In the middle is Impact: what it makes people feel, think or do.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <path d="M320 30 L560 225 L80 225 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <rect x="250" y="8" width="140" height="44" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="28" font-size="16" font-weight="bold" fill="var(--ink)">📜 TEXT</text>
+    <text x="320" y="44" font-size="11" fill="var(--soft)">the words</text>
+    <rect x="480" y="205" width="150" height="44" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="555" y="225" font-size="16" font-weight="bold" fill="var(--ink)">🕰️ CONTEXT</text>
+    <text x="555" y="241" font-size="11" fill="var(--soft)">the moment</text>
+    <rect x="10" y="205" width="150" height="44" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="85" y="225" font-size="16" font-weight="bold" fill="var(--ink)">👥 AUDIENCE</text>
+    <text x="85" y="241" font-size="11" fill="var(--soft)">who's listening</text>
+    <text x="320" y="150" font-size="20" font-weight="bold" fill="var(--ink)">💥 IMPACT</text>
+    <text x="320" y="172" font-size="12" fill="var(--soft)">what people feel, think or do</text>
+  </g>
+</svg>
+      <figcaption>Change any corner and the impact changes, even if the words stay the same.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> "A date which will live in infamy." Read in a history class today, it barely moves anyone. On the radio on December 8, 1941, it moved a whole country. What changed?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q1. &quot;A date which will live in infamy.&quot; Read in a history class today, it barely moves anyone. On the radio on December 8, 1941, it moved a whole country. What changed?" data-right="6adsrq">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="The words: the class reads a shorter version">The words: the class reads a shorter version</option>
+          <option value="The audience and the moment: listeners then were in shock and afraid">The audience and the moment: listeners then were in shock and afraid</option>
+          <option value="The speaker: a teacher reads it instead of FDR">The speaker: a teacher reads it instead of FDR</option>
+          <option value="Nothing: it&#x27;s equally powerful in both rooms">Nothing: it&#x27;s equally powerful in both rooms</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q1. &quot;A date which will live in infamy.&quot; Read in a history class today, it barely moves anyone. On the radio on December 8, 1941, it moved a whole country. What changed? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="The words: the class reads a shorter version" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The question says it's the same line in both rooms, so the words are identical.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at the two corners of the triangle that DID change.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="The speaker: a teacher reads it instead of FDR" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good thinking: the speaker matters (that's ethos). But even a recording of FDR's own voice wouldn't make a class today feel what listeners felt in 1941.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What did people in 1941 know and feel that we don't?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Nothing: it&#x27;s equally powerful in both rooms" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The question already tells you it barely moves people today. Something made the difference.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Think about what had happened the day before.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q2.</strong> Why does the moment matter more than the words here? Two sentences.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In 1941, listeners ___, but today ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Why does the moment matter more than the words here? Two sentences." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick, and two sentences on why the moment matters more than the words.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Room 1: A queen at Tilbury (1588)">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Room 1: A queen at Tilbury (1588)</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Room 1: A queen at Tilbury (1588)</h2>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Elizabeth_I_(Armada_Portrait).jpg?width=760"
+             alt="The &quot;Armada Portrait&quot; of Queen Elizabeth I: the queen in a jewelled gown, her hand on a globe, with paintings of English ships and the wrecked Spanish fleet behind her.">
+        <figcaption>The "Armada Portrait," painted after the victory. Look behind her: on one side the attack is coming, on the other the Spanish fleet is wrecked. It's persuasion too. <a href="https://commons.wikimedia.org/wiki/File:Elizabeth_I_(Armada_Portrait).jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">⚓</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> August 1588. The Spanish Armada, a huge invasion fleet, is in the English Channel. England expects to be invaded.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">👥</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The audience:</b> thousands of soldiers at Tilbury camp, waiting to fight. Many people then believed women weren't fit to lead in war.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">👑</td><td style="padding:.5rem"><b>The speaker:</b> Queen Elizabeth I, unmarried, with no king beside her.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"I am come amongst you… being resolved, in the midst and heat of the battle, to live or die amongst you all… I know I have the body of a weak and feeble woman; but I have the heart and stomach of a king, and of a king of England too."</blockquote>
+
+      <p class="q"><strong>Q3.</strong> Why would that last line work so well on <strong>those</strong> soldiers at <strong>that</strong> moment? Use the context card.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The soldiers were ___, so when she says ___, it makes them ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why would that last line work so well on those soldiers at that moment? Use the context card." data-name="room1" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Discuss with Sean: the speech survives only in a letter written about 35 years later. Can we trust it, and does it matter?</p>
+      </div>
+
+      <p class="q"><strong>Q4.</strong> Discussed out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. Discussed out loud." data-said placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Context and audience used to explain one line, plus the discussion answered out loud.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="Room 2: An emperor on the radio (1945)">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Room 2: An emperor on the radio (1945)</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Room 2: An emperor on the radio (1945)</h2>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">📻</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> noon, August 15, 1945, days after atomic bombs destroyed Hiroshima and Nagasaki. The speech was recorded the night before and played on the radio.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">👥</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The audience:</b> the whole nation of Japan. For years they had been told the war was going well, and that surrender was shameful.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">🎙️</td><td style="padding:.5rem"><b>The speaker:</b> Emperor Hirohito, seen by many as sacred. Most ordinary people had <b>never heard his voice</b>, and he spoke in formal court language that many listeners struggled to follow.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"…the war situation has developed not necessarily to Japan's advantage… we have resolved to pave the way for a grand peace for all the generations to come by enduring the unendurable and suffering what is insufferable."<br><span style="font-family:Verdana,sans-serif;font-size:.8rem;color:var(--soft)">(English translation)</span></blockquote>
+
+      <p class="q"><strong>Q5.</strong> Why would the emperor say the war went "not necessarily to Japan's advantage" instead of "we lost"?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q5. Why would the emperor say the war went &quot;not necessarily to Japan&#x27;s advantage&quot; instead of &quot;we lost&quot;?" data-right="1l96qdi">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Because the audience had been told for years they were winning, and a soft phrase let them accept defeat without humiliation">Because the audience had been told for years they were winning, and a soft phrase let them accept defeat without humiliation</option>
+          <option value="Because he wasn&#x27;t sure yet whether Japan had lost">Because he wasn&#x27;t sure yet whether Japan had lost</option>
+          <option value="Because formal language always uses longer phrases">Because formal language always uses longer phrases</option>
+          <option value="Because he wanted to keep fighting">Because he wanted to keep fighting</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q5. Why would the emperor say the war went &quot;not necessarily to Japan&#x27;s advantage&quot; instead of &quot;we lost&quot;? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Because he wasn&#x27;t sure yet whether Japan had lost" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Look at the moment on the card: atomic bombs, and a decision to "pave the way for… peace". He knew.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Think about what his listeners had been told for years.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Because formal language always uses longer phrases" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>True that his language was formal, but that doesn't explain this choice. He could have said "defeat" formally.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask who the soft words protect.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Because he wanted to keep fighting" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The excerpt talks about peace and enduring the unendurable. That's ending the war, not continuing it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which option fits a speaker asking people to accept something painful?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> Explain your pick: how did the <strong>audience</strong> and the <strong>moment</strong> make this wording persuasive? Add one detail about his voice or the radio.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Japanese listeners believed ___, so the phrase ___ helped them ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Explain your pick: how did the audience and the moment make this wording persuasive? Add one detail about his voice or the radio." data-name="room2" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The softened phrase picked, and its effect on that audience explained.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Pick a door">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Pick a door</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Pick a door</h2>
+
+      <p>Choose <strong>one</strong> room. Read its card and excerpt, then answer Q7 and Q8.</p>
+
+      <p><strong>🚪 Room 3: Chief Joseph surrenders (1877)</strong></p>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Chief_Joseph_by_Edward_Sheriff_Curtis.jpg?width=760"
+             alt="Portrait photograph of Chief Joseph of the Nez Perce, in a feathered headdress, looking to the side.">
+        <figcaption>Chief Joseph, photographed years later by Edward S. Curtis. <a href="https://commons.wikimedia.org/wiki/File:Chief_Joseph_by_Edward_Sheriff_Curtis.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">❄️</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> October 1877, Montana, in the cold. The Nez Perce had fled the U.S. Army for months, over more than a thousand miles, trying to reach Canada, and were trapped about 40 miles from the border.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">👥</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The audience:</b> his own chiefs and people, the U.S. officers, and soon, through newspapers, Americans across the country.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">✍️</td><td style="padding:.5rem"><b>Who recorded it:</b> his words were translated and written down by a U.S. Army officer, Lt. Charles Erskine Scott Wood.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"I am tired of fighting. Our chiefs are killed… It is cold, and we have no blankets. The little children are freezing to death… Hear me, my chiefs! I am tired; my heart is sick and sad. From where the sun now stands I will fight no more forever."</blockquote>
+
+      <p><strong>🚪 Room 4: Emmeline Pankhurst, "Freedom or Death" (1913)</strong></p>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Emmeline_Pankhurst,_seated_(1913).jpg?width=760"
+             alt="Photograph of Emmeline Pankhurst, seated, in 1913.">
+        <figcaption>Emmeline Pankhurst in 1913, the year of the speech. <a href="https://commons.wikimedia.org/wiki/File:Emmeline_Pankhurst,_seated_(1913).jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">🔥</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> November 1913. Women in Britain still can't vote. Pankhurst's movement has turned to smashing windows and setting fires; she has been jailed again and again, and has gone on hunger strike.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">👥</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The audience:</b> an American crowd in Hartford, Connecticut. Most U.S. women couldn't vote nationally yet either, and many Americans saw her as a dangerous lawbreaker.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">🎤</td><td style="padding:.5rem"><b>The speaker:</b> the most famous suffragette in the world, on a speaking tour to raise money and support.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"I am here as a soldier who has temporarily left the field of battle in order to explain—it seems strange it should have to be explained—what civil war is like when civil war is waged by women."</blockquote>
+
+      <p class="q"><strong>Q7.</strong> Which room did you pick?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Room ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q7. Which room did you pick?" placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q8.</strong> Why did these words work on the people who heard them? One paragraph: the context, the audience, one line you quote, and how that line persuaded <strong>them</strong>.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Why did these words work on the people who heard them? One paragraph: the context, the audience, one line you quote, and how that line persuaded them." data-name="analysis" data-cap="150" data-capmax="220" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>(Room 3) In October 1877, after a desperate retreat of more than a thousand miles, Chief Joseph surrendered just short of the Canadian border. His audience was his own exhausted people, the U.S. officers, and soon newspaper readers across the country. Lines like "The little children are freezing to death" persuade by pathos: instead of arguing, he simply shows the cost, so his people accept that surrender protects the children, and readers back East start to see the Nez Perce as human beings, not enemies. "From where the sun now stands I will fight no more forever" sounds final and dignified, which made it famous. But an Army officer translated and wrote it down, so we're also reading the words as a U.S. soldier chose to record them.</p></div>
+      </div>
+
+      <p class="q"><strong>Q9.</strong> Compare yours with the model (even if you chose Room 4). Name one move the model makes that you could use, or one thing yours does better.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="analysis"><p class="lab">Your room</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The model ___, and mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Compare yours with the model (even if you chose Room 4). Name one move the model makes that you could use, or one thing yours does better." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A room chosen, then one paragraph (100–150 words): the context, the audience, one line, and how that line persuaded them; then compared with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Same words, different room">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Same words, different room</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Same words, different room</h2>
+
+      <p>Take the speech you chose and <strong>move it into today's world</strong>. Where would it be given (a viral video, a news interview, a protest, a school assembly)? Who would hear it, and how would they react differently from the original audience, and why? End with <strong>one discussion question</strong> you'd ask a class about it.</p>
+
+      <p class="q"><strong>Q10.</strong> Same words, different room: 120–180 words, ending with your discussion question.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Same words, different room: 120–180 words, ending with your discussion question." data-seed="analysis" data-cap="180" data-capmax="240" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph (120–180 words): your speech moved to today, how the new audience would react and why, plus one discussion question you'd ask a class.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Text + context + audience = impact &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Text</td><td>The actual words: what's said, and how (devices, tone).</td></tr>
+      <tr><td class="h">Context</td><td>The moment: what just happened, what everyone was afraid of or hoping for, who held power.</td></tr>
+      <tr><td class="h">Audience</td><td>Who heard it, and what they already believed or needed.</td></tr>
+      <tr><td class="h">Impact</td><td>What it made people feel, think or do, then and now.</td></tr>
+      <tr><td class="h">Who recorded it?</td><td>Some speeches survive only because someone else wrote them down later. That person is part of the context too.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The question every time:</strong> why did THESE words work on THOSE people at THAT moment?</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">You can say any answer out loud first.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 9A · Lesson 4";
+const LESSON_ID = "ENG9AH-L04";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Explain how a text's historical context (moment, speaker, audience) shapes its impact.",
+  "O2": "Analyze how a speech persuades a specific audience, using details from the text and its context.",
+  "O3": "Discuss how the same words could land differently in a different time or room."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"Text + context + audience", mins:8, part:"intro" },
+  { label:"Rooms 1 & 2: a queen, an emperor", mins:16, part:"guided" },
+  { label:"Pick a door: Room 3 or Room 4", mins:17, part:"mastery" },
+  { label:"Same words, different room", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "The same words can win a war or fall flat. What changes?", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "Two rulers, two wars, two very different speeches.", sheet: true, outcomes: ["O1", "O2"] },
+  mastery: { title: "Independent Mastery", sub: "Pick a room. Explain why the words worked on the people who heard them.", sheet: true, outcomes: ["O1", "O2"] },
+  homework: { title: "Homework", sub: "Move your speech into today's world.", sheet: true, outcomes: ["O3"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Purpose = who + what. You still have it."},
+  i1:{star:"★",msg:"You saw it: the words didn't change, the room did."},
+  g1:{star:"★",msg:"You read a 400-year-old speech and saw exactly why soldiers would follow her."},
+  g2:{star:"★",msg:"You caught how careful words can persuade a whole nation to accept defeat."},
+  m1:{star:"★",msg:"You picked a room and explained why the words landed. That's the whole outcome, on your own."},
+  h1:{star:"★",msg:"You moved a speech across time and showed what changes. That's historical thinking."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/four-rooms-gallery.svg", "alt": "A storybook museum hall with four framed paintings: sailing ships, snowy mountains, a purple-white-green banner, and an old radio"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
