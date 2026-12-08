@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA6-U2A · Verbs at Work</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">LA6-U2A</p>
+  <h1 id="pagetitle">Language Arts 6 · Lesson LA6-U2A</h1>
+  <p class="sub" id="pagesub">Verbs at Work.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== UNIT REVIEW ===================== -->
+  <p class="partsep" data-partsep="review">Unit Review</p>
+
+  <section class="stage" data-part="review" id="r1" data-title="Verbs at work">
+    <button class="donebar" onclick="LL.toggle('r1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Verbs at work</strong>
+      <span class="sum" id="sum-r1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Verbs at work</h2>
+
+      <p>Unit 2 was all about <strong>verbs</strong>. Here's the whole toolbox in one table.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Tool</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">What it does</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Example</th></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">⚡ <b>Action</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">something happens</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">The puppy <b>chewed</b> my shoe.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">🔗 <b>Linking</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">joins the owner to a description</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">The soup <b>smells</b> amazing.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">🤝 <b>Helping</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">sets the time for the main verb</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Dana <b>was</b> running late.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">📦 <b>Transitive</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">carries an object (ask: <i>what?</i>)</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Omar kicked <b>the ball</b>. · The baby slept. (no object)</td></tr>
+<tr><td style="padding:.5rem">👀 <b>Agreement</b></td><td style="padding:.5rem">the verb matches its real owner</td><td style="padding:.5rem">There <b>are</b> two coaches. · The box of cookies <b>is</b> here.</td></tr>
+</table>
+      <figcaption>Five tools. Your assessment uses all five, so this is your checklist too.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> "My brother <strong>was</strong> <strong>carrying</strong> the groceries, and the bags <strong>seemed</strong> heavy." Label each bold verb: action, helping or linking. Then name the object of the action verb.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; was = ___, carrying = ___, seemed = ___. The object is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. &quot;My brother was carrying the groceries, and the bags seemed heavy.&quot; Label each bold verb: action, helping or linking. Then name the object of the action verb." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>This paragraph has three problems: a tense that slips, a verb that doesn't match its owner, and a missing comma before <em>and</em>.</p>
+
+      <p class="q"><strong>Q2.</strong> Fix it: "Yesterday the team of players walk onto the field and there is two coaches waiting for them."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Fix it: &quot;Yesterday the team of players walk onto the field and there is two coaches waiting for them.&quot;" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The three bold verbs labelled, the object named, and the paragraph fixed for tense and agreement.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('r1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="review" id="r2" data-title="Tricky pairs">
+    <button class="donebar" onclick="LL.toggle('r2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Tricky pairs</strong>
+      <span class="sum" id="sum-r2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Tricky pairs</h2>
+
+      <p>Some verbs come in <strong>pairs</strong> that look or sound alike. There are two families.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 680 230" width="100%" style="max-width:44rem;display:block;margin:1rem auto" role="img" aria-label="Two panels. Left panel, Carry-it pairs: a figure carrying a box with an arrow, labelled lay, raise, set: they carry an object. Next to it a figure resting with no box, labelled lie, rise, sit: they just do it. Right panel, Direction pairs: an arrow pointing toward a house labelled bring, and an arrow pointing away labelled take; below, teach gives and learn gets, lend gives and borrow gets.">
+  <g font-family="Verdana,sans-serif">
+    <rect x="10" y="10" width="320" height="210" rx="14" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="170" y="38" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--ink)">🧩 Carry-it pairs</text>
+    <rect x="40" y="70" width="60" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="70" y="98" text-anchor="middle" font-size="22">📦</text>
+    <path d="M104 92 H140" stroke="var(--accent)" stroke-width="3" marker-end="url(#ar2)"/>
+    <text x="90" y="140" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--ink)">lay · raise · set</text>
+    <text x="90" y="160" text-anchor="middle" font-size="12" fill="var(--soft)">carry an object</text>
+    <text x="90" y="180" text-anchor="middle" font-size="12" fill="var(--soft)">lay <tspan font-weight="bold">the book</tspan></text>
+    <text x="250" y="102" text-anchor="middle" font-size="30">🛌</text>
+    <text x="250" y="140" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--ink)">lie · rise · sit</text>
+    <text x="250" y="160" text-anchor="middle" font-size="12" fill="var(--soft)">just do it</text>
+    <text x="250" y="180" text-anchor="middle" font-size="12" fill="var(--soft)">lie down (no object)</text>
+    <rect x="350" y="10" width="320" height="210" rx="14" fill="var(--card)" stroke="var(--calm)" stroke-width="3"/>
+    <text x="510" y="38" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--ink)">🧭 Direction pairs</text>
+    <text x="510" y="80" text-anchor="middle" font-size="26">🏠</text>
+    <path d="M400 74 H478" stroke="var(--calm)" stroke-width="3" marker-end="url(#ar3)"/>
+    <text x="430" y="64" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--ink)">bring</text>
+    <path d="M542 74 H620" stroke="var(--calm)" stroke-width="3" marker-end="url(#ar3)"/>
+    <text x="590" y="64" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--ink)">take</text>
+    <text x="510" y="130" text-anchor="middle" font-size="14" fill="var(--ink)"><tspan font-weight="bold">teach</tspan> gives it · <tspan font-weight="bold">learn</tspan> gets it</text>
+    <text x="510" y="160" text-anchor="middle" font-size="14" fill="var(--ink)"><tspan font-weight="bold">lend</tspan> gives · <tspan font-weight="bold">borrow</tspan> gets</text>
+    <text x="510" y="190" text-anchor="middle" font-size="12" fill="var(--soft)">ask: which way is it going?</text>
+    <defs>
+      <marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+      <marker id="ar3" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--calm)"/></marker>
+    </defs>
+  </g>
+</svg>
+      <figcaption>Left: does the verb carry something? Right: which way is it going?</figcaption>
+      </figure>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.9rem">
+<tr><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Pair</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Now → past</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">Example</th></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧩 <b>lie</b> / <b>lay</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">lie → <b>lay</b> · lay → laid</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">I <b>lie</b> on the couch. I <b>lay</b> my phone on the table.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧩 <b>rise</b> / <b>raise</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">rise → rose · raise → raised</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">The sun <b>rises</b>. She <b>raised</b> her hand.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧩 <b>sit</b> / <b>set</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">sit → sat · set → set</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">We <b>sat</b> down. He <b>set</b> the cups out.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧭 <b>bring</b> / <b>take</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">brought · took</td><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>Bring</b> snacks to my house. <b>Take</b> the trash out.</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧭 <b>teach</b> / <b>learn</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">taught · learned</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">My aunt <b>taught</b> me to swim. I <b>learned</b> fast.</td></tr>
+<tr><td style="padding:.45rem">🧭 <b>lend</b> / <b>borrow</b></td><td style="padding:.45rem">lent · borrowed</td><td style="padding:.45rem">Can I <b>borrow</b> your pen? I'll <b>lend</b> you mine.</td></tr>
+</table>
+      <figcaption>The pair bank. Watch the top row: the past of <em>lie</em> is <em>lay</em>. That's the trickiest one in English.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q3.</strong> "Every night, my cat ___ on my keyboard."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q3. &quot;Every night, my cat ___ on my keyboard.&quot;" data-right="yixq0m">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="lays">lays</option>
+          <option value="lies">lies</option>
+          <option value="laid">laid</option>
+          <option value="lie">lie</option>
+        </select></div>
+      <div class="worked" data-for="lays" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Lays" needs to carry something: the cat would have to lay <em>an object</em> on the keyboard.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Is the cat carrying anything, or just resting?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="laid" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Laid" is the past of "lay", and it still needs an object. The sentence says "every night", too.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look for a now-verb that just does it.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="lie" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Right family! But the owner is one cat.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Check the match: one cat ___.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q4.</strong> "___ your hand if you know the answer."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. &quot;___ your hand if you know the answer.&quot;" data-right="3t04mh">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Rise">Rise</option>
+          <option value="Raise">Raise</option>
+          <option value="Rose">Rose</option>
+          <option value="Raising">Raising</option>
+        </select></div>
+      <div class="worked" data-for="Rise" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Rise" just does it with no object, like the sun. Here something is being lifted.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What is being lifted in this sentence?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Rose" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Rose" is the past of "rise": wrong time AND wrong family.</p>
+        <p class="worked-hint"><strong>Hint:</strong> This is a command, so it's a now-verb.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Raising" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The -ing form can't start a command by itself.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which plain verb gives the order?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Carry or no carry? Sean says a sentence with a blank; you say "carry" or "no carry", then the word.</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> Carry or no carry, said out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q5. Carry or no carry, said out loud." data-said placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q6.</strong> Pick <strong>two</strong> pairs from the bank. Write one sentence for each that uses <strong>both</strong> words of the pair correctly.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Pair 1: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Pick two pairs from the bank. Write one sentence for each that uses both words of the pair correctly." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two picks made, the carry-it check said out loud, and two sentences that each use both words of a pair correctly.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('r2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== UNIT 2 ASSESSMENT ===================== -->
+  <p class="partsep" data-partsep="assessment">Unit 2 Assessment</p>
+
+  <section class="stage" data-part="assessment" id="a1" data-title="Pick your story">
+    <button class="donebar" onclick="LL.toggle('a1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Pick your story</strong>
+      <span class="sum" id="sum-a1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Pick your story</h2>
+
+      <p>This is your <strong>Unit 2 Assessment</strong>. You'll write <strong>one piece</strong> that shows everything verbs can do. First, pick the story you want to tell.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:separate;border-spacing:10px;font-family:Verdana,sans-serif;font-size:.88rem">
+<tr>
+<td style="width:50%;vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/trip.jpg" alt="A family picnicking at a canyon overlook at sunset while a child in a sun hat points at the view." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🏜️ 1 · The Trip I'll Never Forget</p><p style="margin:0 0 .3rem">Tell the true story of a family trip or adventure: what happened, how it felt, and what you'll do next time.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: past for the story, a <b>future</b> sentence at the end.</p></td>
+<td style="width:50%;vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/room.jpg" alt="A cozy dream bedroom with a loft bed, fairy lights, a window seat and full bookshelves." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🛏️ 2 · My Dream Room</p><p style="margin:0 0 .3rem">Describe the room you'd design if you could build anything: where things go, and why each one matters to you.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: <b>set / sit / lay / lie</b> fit naturally; <b>linking</b> verbs explain why.</p></td>
+</tr>
+<tr>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/meal.jpg" alt="A girl stirring a steaming pot in a bright kitchen, with flatbread, hummus, herbs and vegetables on the counter." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🍲 3 · How to Make My Favorite Meal</p><p style="margin:0 0 .3rem">Explain, step by step, how to make a meal you love, and who taught you.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: strong <b>action</b> verbs for each step; <b>teach / learn</b>, <b>rise</b> (dough!).</p></td>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/city.jpg" alt="A split scene: a busy city street with tall buildings on the left and a quiet small town with a bakery and bikes on the right." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🏙️ 4 · City or Small Town?</p><p style="margin:0 0 .3rem">Compare life in a big city with life in a small town. Which would you choose, and why?</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: present for daily life; <b>agreement</b> with "there are / people / everyone".</p></td>
+</tr>
+<tr>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/bio.jpg" alt="A girl reading a huge glowing book in a library, with scenes of an inventor, a doctor and an explorer rising from the pages." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🌟 5 · A Person Who Changed Things</p><p style="margin:0 0 .3rem">Tell the life story of someone you admire, from history or from your own life: what they did and why it still matters.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: past for their life, present for why it matters <b>now</b>.</p></td>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/homework.jpg" alt="A balance scale on a desk, with a tower of homework on one side and a soccer ball, paintbrush and sneakers on the other." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">⚖️ 6 · More Homework or Less?</p><p style="margin:0 0 .3rem">Argue for more homework or less. Give reasons and examples that would convince a principal.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: <b>will</b> for what would happen; <b>bring / take</b>, <b>teach / learn</b>.</p></td>
+</tr>
+<tr>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/middle.jpg" alt="A girl with a red backpack smiling at an open locker in a sunny school hallway." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🎒 7 · My Middle School So Far</p><p style="margin:0 0 .3rem">Look back at middle school so far: one challenge, one win, and how you felt about each.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: <b>linking</b> verbs for feelings (felt, seemed); past, then a <b>future</b> goal.</p></td>
+<td style="vertical-align:top;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card)"><img src="https://shoneyd.github.io/assets/la6-u2/creature.jpg" alt="A winged fox-dragon leaping between floating islands and waterfalls at dawn." style="width:100%;height:auto;border-radius:8px"><p style="margin:.5rem 0 .2rem;font-weight:bold">🐉 8 · The Magic Creature</p><p style="margin:0 0 .3rem">Invent a magical creature in a land of your own and tell the story of its biggest adventure.</p><p style="margin:0;color:var(--soft);font-size:.8rem">Verb tip: strong <b>action</b> verbs; <b>rise / raise</b> and <b>lie / lay</b> love fantasy.</p></td>
+</tr>
+</table>
+      <figcaption>Eight story cards. Every card works for every requirement, so pick the one you'd most enjoy writing.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q7.</strong> Which card did you pick, and why?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q7. Which card did you pick, and why?" data-name="pick" placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One card picked, with a reason in a sentence.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="assessment" id="a2" data-title="The checklist">
+    <button class="donebar" onclick="LL.toggle('a2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; The checklist</strong>
+      <span class="sum" id="sum-a2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; The checklist</h2>
+
+      <p>Every card uses the <strong>same checklist</strong>. Tick it off in your head as you write.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">✅ Requirement</th><th style="text-align:left;padding:.5rem;border-bottom:2px solid var(--line)">Done looks like</th></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">📏 <b>Length</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">200–250 words in <b>3 paragraphs</b> (beginning, middle, end).</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">⏰ <b>Tense</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">One <b>main</b> tense held steady. Past, present <b>and</b> future each appear at least once, and you change only when the time really changes.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">👀 <b>Agreement</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Every verb matches its real owner, even after <i>there / here / inside</i>.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">🔧 <b>Verb jobs</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">At least <b>2 helping</b> and <b>2 linking</b> verbs, plus plenty of action verbs.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">📦 <b>Transitive / intransitive</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">At least <b>2 sentences</b> where a verb carries an object, and <b>1</b> where it doesn't.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">🧩 <b>Tricky verbs</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>3 pairs</b> from the bank, each used correctly (one word from each pair is enough).</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">💪 <b>Strong verbs</b></td><td style="padding:.5rem;border-bottom:1px solid var(--line)">At least <b>5 strong verbs</b> that show HOW. <i>is / was</i> aren't doing all the work.</td></tr>
+<tr><td style="padding:.5rem">✂️ <b>Clean breaks</b></td><td style="padding:.5rem">No run-ons: two owners → a period, or <i>, and / , so / because</i>.</td></tr>
+</table>
+      <figcaption>Eight boxes, one piece of writing. This is exactly how it gets graded.</figcaption>
+      </figure>
+
+      <p>Here's what that looks like in a tiny sample (about a snow day, which isn't one of the cards):</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.9">
+<p style="margin:0 0 .5rem;font-family:Verdana,sans-serif;font-size:.8rem;letter-spacing:.08em;color:var(--soft)">SAMPLE SHAPE · A SNOW DAY</p>
+<p style="margin:0">Last winter, the snow <b style="color:var(--calm)">buried</b> our whole street. My little brother <b style="color:var(--accent)">was</b> <b style="color:var(--calm)">pressing</b> his face to the window, and the yard <b style="border-bottom:2px dotted var(--ink)">looked</b> like a giant cake. We <b style="color:var(--calm)">dragged</b> our sled up the hill and <b style="background:var(--accent-soft)">lay</b> in the snow until our fingers <b style="color:var(--calm)">burned</b>. Today, that sled still <b style="background:var(--accent-soft)">sits</b> in our garage. Next winter, I <b style="color:var(--accent)">will</b> <b style="background:var(--accent-soft)">teach</b> my brother how to steer it.</p>
+<p style="margin:.6rem 0 0;font-family:Verdana,sans-serif;font-size:.78rem;color:var(--soft)"><b style="color:var(--calm)">bold teal</b> = strong action verb · <b style="color:var(--accent)">bold orange</b> = helping verb · <span style="border-bottom:2px dotted var(--ink)">dotted</span> = linking verb · <span style="background:var(--accent-soft)">shaded</span> = tricky verb · past → present (<i>Today</i>) → future (<i>Next winter</i>)</p>
+</div>
+      <figcaption>Five sentences doing almost every job on the checklist. Notice the time words (<em>Last winter, Today, Next winter</em>) that mark each tense change.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q8.</strong> Say it back: how long, how many paragraphs, what your main tense will be, and which three tricky pairs you'll use.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It will be about ___ words in ___ paragraphs. My main tense is ___. My three tricky pairs are ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Say it back: how long, how many paragraphs, what your main tense will be, and which three tricky pairs you&#x27;ll use." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The checklist said back in your own words: length, main tense, and your three tricky pairs.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="assessment" id="a3" data-title="Plan it">
+    <button class="donebar" onclick="LL.toggle('a3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Plan it</strong>
+      <span class="sum" id="sum-a3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Plan it</h2>
+
+      <p class="q"><strong>Q9.</strong> Your plan: one line per paragraph. Put a tricky verb you'll use next to at least two of them.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 1 (beginning): ___ 2 (middle): ___ 3 (end): ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Your plan: one line per paragraph. Put a tricky verb you&#x27;ll use next to at least two of them." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One line for each paragraph, with a tricky verb planned in at least two of them.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="assessment" id="a4" data-title="Write it">
+    <button class="donebar" onclick="LL.toggle('a4')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Write it</strong>
+      <span class="sum" id="sum-a4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Write it</h2>
+
+      <p>Write your piece. Your card and your plan are above if you need them.</p>
+
+      <p class="q"><strong>Q10.</strong> Your story: three paragraphs, 200–250 words.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="pick"><p class="lab">Your story card</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Your story: three paragraphs, 200–250 words." data-name="piece" data-cap="250" data-capmax="320" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>200–250 words in three paragraphs that meet the checklist.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a4')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="assessment" id="a5" data-title="Show your verbs">
+    <button class="donebar" onclick="LL.toggle('a5')">
+      <span class="tick">&#10003;</span> <strong>Part 5 &mdash; Show your verbs</strong>
+      <span class="sum" id="sum-a5"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 5 &mdash; Show your verbs</h2>
+
+      <p>Now prove it. Copy sentences <strong>from your own piece</strong>.</p>
+
+      <p class="q"><strong>Q11.</strong> Copy two sentences where a verb <strong>carries an object</strong> (name the object), and one where the verb <strong>doesn't</strong>.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="piece"><p class="lab">Your piece</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Carries: ___ (object: ___). Carries: ___ (object: ___). Doesn't: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Copy two sentences where a verb carries an object (name the object), and one where the verb doesn&#x27;t." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q12.</strong> List your three tricky verbs. Next to each, write its partner and why you didn't use the partner.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 1. I used ___, not ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. List your three tricky verbs. Next to each, write its partner and why you didn&#x27;t use the partner." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q13.</strong> Name one helping verb and one linking verb from your piece, and copy the sentence where your tense changes.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Helping: ___. Linking: ___. Tense change: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. Name one helping verb and one linking verb from your piece, and copy the sentence where your tense changes." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two transitive sentences with their objects, one intransitive, three tricky verbs with their partners, and a helping, a linking and a tense change named.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a5')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="assessment" id="a6" data-title="Proofread like an editor">
+    <button class="donebar" onclick="LL.toggle('a6')">
+      <span class="tick">&#10003;</span> <strong>Part 6 &mdash; Proofread like an editor</strong>
+      <span class="sum" id="sum-a6"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 6 &mdash; Proofread like an editor</h2>
+
+      <p>Read your piece <strong>out loud</strong>, quietly. Every time you hear a new owner + verb, that's a clap. Two claps with no period, <em>and</em>, <em>so</em> or <em>because</em> between them = a run-on.</p>
+
+      <p class="q"><strong>Q14.</strong> Copy your <strong>longest</strong> sentence. Count its owners. If it has two or more with no real break, rewrite it with one. Then fix it in your piece too.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Longest sentence: ___ Owners: ___ Fixed (if needed): ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q14. Copy your longest sentence. Count its owners. If it has two or more with no real break, rewrite it with one. Then fix it in your piece too." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The piece read aloud, the longest sentence copied, its owners counted, and a clean break shown if it needed one.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('a6')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Verbs at work, one page &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">⚡ Action</td><td>Something happens: <em>chewed, sprinted, built</em>.</td></tr>
+      <tr><td class="h">🔗 Linking</td><td>Joins the owner to a description: <em>is, seems, feels, smells, looks</em>. <em>The soup <strong>smells</strong> amazing.</em></td></tr>
+      <tr><td class="h">🤝 Helping</td><td>Comes before the main verb and sets the time: <em>was running, will call, have finished</em>.</td></tr>
+      <tr><td class="h">⏰ Tense from the helper</td><td><em>was / were</em> = then · <em>am / is / are</em> = now · <em>will</em> = next.</td></tr>
+      <tr><td class="h">📦 Transitive</td><td>The verb carries something (an object): <em>Omar kicked <strong>the ball</strong>.</em> No object = intransitive: <em>The baby slept.</em></td></tr>
+      <tr><td class="h">👀 Agreement</td><td>Find the real owner, even when the verb comes first: <em>There <strong>are</strong> two coaches.</em> <em>The box of cookies <strong>is</strong>…</em></td></tr>
+      <tr><td class="h">🧩 Carry-it pairs</td><td><strong>lay / raise / set</strong> carry an object · <strong>lie / rise / sit</strong> just do it.</td></tr>
+      <tr><td class="h">🧭 Direction pairs</td><td><strong>bring</strong> = toward you · <strong>take</strong> = away · <strong>teach</strong> = give it · <strong>learn</strong> = get it · <strong>lend</strong> = give for a while · <strong>borrow</strong> = get for a while.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Two owners in one sentence need a period, or <strong>, and / , so / because</strong>. A comma alone is not enough.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Tricky past forms: lie → <strong>lay</strong> (yesterday I lay down) · lay → <strong>laid</strong> · rise → <strong>rose</strong> · raise → <strong>raised</strong> · sit → <strong>sat</strong> · set → <strong>set</strong>.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Language Arts 6 · Lesson LA6-U2A";
+const LESSON_ID = "LA6-U2A";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "A1": "Keep my verb tenses correct, and change tense only when the time really changes.",
+  "A2": "Make every verb agree with its subject, even when the verb comes first.",
+  "A3": "Use and label action, helping and linking verbs, and transitive and intransitive verbs.",
+  "A4": "Use three tricky verb pairs correctly (lie/lay, rise/raise, sit/set, bring/take, teach/learn, borrow/lend).",
+  "A5": "Use strong, varied verbs and clean sentence breaks so my writing is clear."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:3 },
+  { label:"Sixty-second verb sprint", mins:3 },
+  { label:"Unit review: verbs at work", mins:12, part:"review" },
+  { label:"Unit 2 Assessment: pick, plan, write", mins:30, part:"assessment" },
+  { label:"What's left for Thursday", mins:2 }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  review: { title: "Unit Review", sub: "Every verb skill from Unit 2 in one place, plus the tricky pairs.", sheet: true, outcomes: ["A1", "A2", "A3", "A4"] },
+  assessment: { title: "Unit 2 Assessment", sub: "Pick a story card. Write one piece that shows everything verbs can do.", sheet: true, outcomes: ["A1", "A2", "A3", "A4", "A5"] }
+};
+
+const REWARDS = {
+  r1:{star:"★",msg:"Five verb skills, one sentence at a time. That's a whole unit in your pocket."},
+  r2:{star:"★",msg:"Carry-it or direction: you can sort any tricky pair now."},
+  a1:{star:"★",msg:"You picked your story. That's the hardest decision done."},
+  a2:{star:"★",msg:"You said the brief back exactly. Now you know what \"done\" looks like."},
+  a3:{star:"★",msg:"A plan with a beginning, a middle and an end. The writing gets easier from here."},
+  a4:{star:"★",msg:"A full piece, and every verb has a job. That's Unit 2, done."},
+  a5:{star:"★",msg:"You found your own verbs and named their jobs. That's proof you know them, not luck."},
+  a6:{star:"★",msg:"You hunted your own sentences. That's the habit that makes writing clean."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/verbs-at-work.jpg", "alt": "A storybook girl writing at a desk at night, surrounded by eight glowing story windows: a desert road trip, a cozy bedroom, a kitchen, a city and a small town, a library, a balance scale, a school hallway and a flying fox-dragon"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

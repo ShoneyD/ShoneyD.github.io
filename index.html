@@ -507,12 +507,12 @@ const ITEMS = [
     type: 'activity',
     course: 'English',
     file: 'activities/sixty-seconds.html',
-    engine: 'sprint', variant: 'mixed-v1', version: 1, updated: '2026-09-01',
+    engine: 'sprint', variant: 'mixed-v1', version: 1, updated: '2026-12-08',
     title: 'Sixty Seconds',
     tag: 'retrieval sprint',
     desc: 'One minute, one prompt at a time, three options, tap and move on. Wrong cards go to the back and come round again. Ends with a row of ticks, the ones that got away, and a run-it-again button.',
     skills: 'Retrieval practice \u00b7 recall \u00b7 fluency \u00b7 warm-up',
-    note: 'Ships with FOUR decks and is meant to be opened in every course rather than rejiggered per course \u2014 Gothic devices, ethos/pathos/logos, Hangul letter-to-sound (so it works in Korean 1A too, despite the course tag), and discussion moves. Add a deck to DECKS and the picker builds itself. The only activity that tests without teaching; two minutes at the top of a lesson. The clock ends the round, never the stage. No arithmetic on screen \u2014 scores are ticks and words. Cards and options both shuffle.',
+    note: 'Ships with FOUR decks and is meant to be opened in every course rather than rejiggered per course \u2014 Gothic devices, ethos/pathos/logos, Hangul letter-to-sound (so it works in Korean 1A too, despite the course tag), discussion moves, and Verbs at work (LA6 Unit 2 review: verb jobs, tense, transitive, agreement, tricky verbs). Add a deck to DECKS and the picker builds itself. The only activity that tests without teaching; two minutes at the top of a lesson. The clock ends the round, never the stage. No arithmetic on screen \u2014 scores are ticks and words. Cards and options both shuffle.',
     height: 1000
   },
   {
@@ -599,6 +599,24 @@ const ITEMS = [
       { key: 'guided', label: '⭐📻 Guided Practice: Case file 1: December 8, 1941' },
       { key: 'mastery', label: '✏️🗂️ Independent Mastery: Case file 2: reopen the case' },
       { key: 'homework', label: '✏️🚪 Homework: Your own case' }
+    ]
+  },
+  {
+    type: 'lesson',
+    id:   'LA6-U2A',
+    course: 'Language Arts 6',
+    file: 'lessons/language-arts-6/LA6-U2A-verbs-at-work.html',
+    updated: '2026-12-08',
+    title: '🧰 Verbs at Work',
+    tag: 'unit 2 assessment',
+    desc: 'Unit 2 (verbs) review and writing assessment. Review: Sixty Seconds verb sprint, the five-tool verb table (action, linking, helping, transitive, agreement), a label-the-verbs sentence and a tense + agreement fix, then a tricky-verbs mini-lesson in two families (carry-it: lie/lay, rise/raise, sit/set; direction: bring/take, teach/learn, lend/borrow) with a pair bank, two picks with per-option feedback, a live carry-or-no-carry round and two both-words sentences. Assessment (one part): eight illustrated story cards (trip, dream room, favorite meal, city vs. town, biography, homework debate, middle school, magic creature), one shared eight-box checklist with a colour-coded sample shape, say-it-back, a plan, the 200\u2013250-word piece, show-your-verbs identification and a longest-sentence proofread.',
+    skills: 'Action / linking / helping verbs · verb tense · transitive / intransitive · subject\u2013verb agreement · tricky verbs (lie/lay, rise/raise, sit/set, bring/take, teach/learn, lend/borrow) · strong verbs · run-ons · task reading · grade 6',
+    note: 'Unit assessment = one part (25 pts, 5-row rubric). Story-card art in assets/la6-u2/ (GPT, Ghibli-style); the eight prompts and the checklist work for any student. Puzzle: assets/puzzles/verbs-at-work.jpg. Review embeds Sixty Seconds (deck: Verbs at work).',
+    height: 1500,
+    parts: [
+      { key: 'review', label: '⭐🔁 Unit Review: Verbs at work' },
+      { file: 'activities/sixty-seconds.html', label: '⏱️ Warm-up: Sixty-second verb sprint', height: 1000 },
+      { key: 'assessment', label: '📕✍️ Unit 2 Assessment: Pick, plan, write' }
     ]
   },
   {
