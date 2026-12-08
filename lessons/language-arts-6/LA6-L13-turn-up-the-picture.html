@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA6-L13 · Turn Up the Picture</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">LA6-L13</p>
+  <h1 id="pagetitle">Language Arts 6 · Lesson 13</h1>
+  <p class="sub" id="pagesub">Turn Up the Picture.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick one from Tuesday. Does the verb carry something?</p>
+
+      <p class="q">W1. "After the long game, I just want to ___ on the couch."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="W1. &quot;After the long game, I just want to ___ on the couch.&quot;" data-right="375iat">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="lay">lay</option>
+          <option value="lie">lie</option>
+          <option value="laid">laid</option>
+          <option value="lays">lays</option>
+        </select></div>
+      <div class="worked" data-for="lay" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Lay" has to carry something: you lay <em>a book</em> down. Is anything being put on the couch here?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Try the carry-it test: what are you laying?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="laid" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Laid" is the past of "lay", and it still needs an object. The sentence is about now ("want to").</p>
+        <p class="worked-hint"><strong>Hint:</strong> After "want to", use the plain now-verb.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="lays" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>After "to", a verb stays plain, with no -s. And "lays" still needs an object.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which plain verb means rest, with nothing carried?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick made.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Run-on hunt">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Run-on hunt</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Run-on hunt</h2>
+
+      <p>One of these sentences is a run-on. The others are fine. Read them out loud and clap at every <strong>owner + verb</strong>.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.9">
+<p style="margin:0"><b>(1)</b> My cousins and I went to the night market on Friday. <b>(2)</b> At the first stall, my aunt bought warm bread for everyone. <b>(3)</b> The lanterns were glowing everyone was smiling. <b>(4)</b> We stayed until the fireworks started.</p>
+</div>
+      <figcaption>Four sentences. Exactly one is a run-on. Find it by ear first.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> Copy the run-on, then fix it.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The run-on is sentence ___. Fixed: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Copy the run-on, then fix it." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The run-on found, copied and fixed, and the clean sentences left alone.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Meet the modifiers">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Meet the modifiers</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Meet the modifiers</h2>
+
+      <p>Look at the <strong>same market</strong>, drawn two ways.</p>
+
+      <figure class="dia">
+<figure style="margin:1rem 0;text-align:center"><img src="https://shoneyd.github.io/assets/puzzles/modifier-market.jpg" alt="The same night market split diagonally: the upper half plain and pale with empty stalls, the lower half full of glowing lanterns, steaming food, fruit, fireworks, a laughing girl and a stretching cat." style="width:100%;max-width:44rem;height:auto;border-radius:12px"></figure>
+      <figcaption>The plain half is a sentence with no modifiers: <em>A girl ran through a market.</em> The bright half is the same sentence with them: <em>A <strong>laughing</strong> girl ran <strong>happily</strong> through a <strong>glowing</strong> market.</em></figcaption>
+      </figure>
+
+      <p><strong>Modifiers</strong> are words that describe other words. There are two kinds. To tell them apart, draw an <strong>arrow</strong> from the describing word to the word it describes.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 680 190" width="100%" style="max-width:44rem;display:block;margin:1rem auto" role="img" aria-label="The sentence 'The hungry cat ate quickly.' An arrow curves from 'hungry' to 'cat', labelled adjective: describes a noun, what kind? A second arrow curves from 'quickly' back to 'ate', labelled adverb: describes a verb, how?">
+  <g font-family="Verdana,sans-serif">
+    <text x="60"  y="110" font-size="26" fill="var(--ink)">The</text>
+    <text x="130" y="110" font-size="26" font-weight="bold" fill="var(--accent)">hungry</text>
+    <text x="260" y="110" font-size="26" fill="var(--ink)">cat</text>
+    <text x="330" y="110" font-size="26" fill="var(--ink)">ate</text>
+    <text x="400" y="110" font-size="26" font-weight="bold" fill="var(--calm)">quickly.</text>
+    <path d="M180 80 Q224 30 278 80" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#am1)"/>
+    <text x="230" y="28" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--accent)">🎨 adjective → noun</text>
+    <text x="230" y="46" text-anchor="middle" font-size="12" fill="var(--soft)">what kind of cat?</text>
+    <path d="M450 122 Q399 175 350 122" fill="none" stroke="var(--calm)" stroke-width="3" marker-end="url(#am2)"/>
+    <text x="420" y="180" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--calm)">🏃 adverb → verb  (how did it eat?)</text>
+    <defs>
+      <marker id="am1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+      <marker id="am2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--calm)"/></marker>
+    </defs>
+  </g>
+</svg>
+      <figcaption>Same sentence, two arrows. Where the arrow lands tells you the kind.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem">
+<tr><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)"></th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">🎨 Adjective</th><th style="text-align:left;padding:.45rem;border-bottom:2px solid var(--line)">🏃 Adverb</th></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>Describes</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">a noun</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">a verb (or an adjective, or an adverb)</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>Answers</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)">which one? what kind? how many?</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">how? when? where? how much?</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)"><b>Examples</b></td><td style="padding:.45rem;border-bottom:1px solid var(--line)"><i>cold</i> rain, <i>three</i> goals, <i>this</i> book</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">ran <i>quickly</i>, came <i>yesterday</i>, <i>very</i> cold</td></tr>
+<tr><td style="padding:.45rem"><b>Watch out</b></td><td style="padding:.45rem"><i>good</i>: a <i>good</i> game</td><td style="padding:.45rem"><i>well</i>: she played <i>well</i></td></tr>
+</table>
+      <figcaption>Many adverbs end in <em>-ly</em>, but not all of them: <em>very, soon, here, never, well</em>.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> "The <strong>steaming</strong> soup sat on the table while my brother walked <strong>slowly</strong> to the <strong>tiny</strong> girl and laughed <strong>loudly</strong>." For each bold word, write adjective or adverb, and the word its arrow points to.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; steaming → ___ (___). slowly → ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. &quot;The steaming soup sat on the table while my brother walked slowly to the tiny girl and laughed loudly.&quot; For each bold word, write adjective or adverb, and the word its arrow points to." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q3.</strong> "My sister did really ___ on her science test."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q3. &quot;My sister did really ___ on her science test.&quot;" data-right="yj9ddj">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="good">good</option>
+          <option value="well">well</option>
+          <option value="goodly">goodly</option>
+          <option value="better than">better than</option>
+        </select></div>
+      <div class="worked" data-for="good" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Good" describes a noun, like "a good test". Here the word describes how she <em>did</em>.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Draw the arrow: does it point at "sister", "test" or "did"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="goodly" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Goodly" isn't the adverb form we use. English has a special word for this.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which word goes with a verb, as in "she sings ___"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="better than" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Better than" needs something to compare with ("better than last time"), and there's nothing here.</p>
+        <p class="worked-hint"><strong>Hint:</strong> The sentence just wants the word for how she did.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Four modifiers labelled with the word each one describes, and one pick made.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Turn up the storm">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Turn up the storm</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Turn up the storm</h2>
+
+      <p>Here's a storm report with <strong>no</strong> modifiers. It's correct, but it's flat.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.8">
+<p style="margin:0 0 .4rem;font-family:Verdana,sans-serif;font-size:.8rem;letter-spacing:.08em;color:var(--soft)">FLAT DRAFT · THE STORM</p>
+<p style="margin:0"><b>(1)</b> The storm came at night. <b>(2)</b> The wind blew. <b>(3)</b> Rain fell on the roof. <b>(4)</b> My dog walked slowly to the door. <b>(5)</b> A tree fell. <b>(6)</b> My dad said loudly, "Get away from the window!"</p>
+</div>
+      <figcaption>The flat draft. Sentence numbers are in bold so you can point at them.</figcaption>
+      </figure>
+
+      <p><strong>Stage 1: adjectives.</strong> Add one <strong>precise</strong> adjective to sentences 1, 3 and 5. One exact word, not three vague ones.</p>
+
+      <p class="q"><strong>Q4.</strong> Rewrite sentences 1, 3 and 5, each with one precise adjective.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; (1) The ___ storm came at night. (3) ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Rewrite sentences 1, 3 and 5, each with one precise adjective." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Stage 2: adverbs and swaps.</strong> Sentence 2 only tells us <em>that</em> the wind blew: add an adverb that tells <strong>how</strong> or <strong>when</strong>. Sentences 4 and 6 each have a weak verb + an adverb: swap each pair for <strong>one strong verb</strong> that does both jobs.</p>
+
+      <p class="q"><strong>Q5.</strong> Rewrite sentence 2 with an adverb, then sentences 4 and 6 with a strong verb instead of the adverb.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; (2) The wind blew ___. (4) My dog ___ to the door. (6) ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Rewrite sentence 2 with an adverb, then sentences 4 and 6 with a strong verb instead of the adverb." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q6.</strong> Now put your whole storm together: all six sentences, with your changes.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Now put your whole storm together: all six sentences, with your changes." data-name="storm" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>The wild storm came at midnight. The wind howled fiercely. Icy rain hammered the roof. My dog crept to the door. Suddenly, a tall oak crashed onto the fence. My dad shouted, "Get away from the window!"</p></div>
+      </div>
+
+      <p class="q"><strong>Q7.</strong> Compare yours with the model. Which change of yours made the biggest difference, and why?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="storm"><p class="lab">Q6.</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My biggest change was ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Compare yours with the model. Which change of yours made the biggest difference, and why?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two stages done (three precise adjectives; one adverb and two strong-verb swaps), then the whole storm compared with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="The night market">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; The night market</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; The night market</h2>
+
+      <p>Read this short passage like a writer: notice the words that <strong>paint</strong>.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.9">
+<p style="margin:0">The night market woke up slowly. Glowing lanterns swung above the narrow street, and the air smelled of warm bread and sweet, sticky dates. A tiny girl tugged her grandmother's sleeve and pointed eagerly at a mountain of oranges. Behind the fruit stall, a fat orange cat stretched lazily, as if the noisy crowd belonged to somebody else.</p>
+</div>
+      <figcaption>Fifty-five words. Every one of the busy, bright details comes from a modifier.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q8.</strong> Pick <strong>two</strong> modifiers from the passage. For each one: is it an adjective or an adverb, what does it point at, and what would the reader lose without it?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 1. ___ is an ___ that points at ___. Without it, ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Pick two modifiers from the passage. For each one: is it an adjective or an adverb, what does it point at, and what would the reader lose without it?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Now <strong>you</strong> paint a picture. Write a busy place (a market, a stadium, a kitchen before dinner, an airport, a beach) in <strong>60–90 words</strong>. Use at least <strong>4 adjectives</strong> and <strong>2 adverbs</strong>, and make at least one of them precise enough to surprise the reader.</p>
+
+      <p class="q"><strong>Q9.</strong> Your busy place.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Your busy place." data-name="place" data-cap="90" data-capmax="130" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q10.</strong> Label your modifiers: list your adjectives and adverbs, with the word each one points at.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="place"><p class="lab">Your busy place</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Adjectives: ___ → ___, Adverbs: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Label your modifiers: list your adjectives and adverbs, with the word each one points at." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two modifiers found and their effect explained, then 60–90 words of your own with four adjectives and two adverbs, labelled.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Your place portrait">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your place portrait</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your place portrait</h2>
+
+      <p>Turn your busy place into a <strong>place portrait</strong>: a place you <strong>love</strong> (your grandparents' house, a park, a gym, a city you've visited). Use your class sentences to start if you want.</p>
+
+      <p class="q"><strong>Q11.</strong> Your place portrait: 100–150 words, 5+ adjectives, 3+ adverbs.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Your place portrait: 100–150 words, 5+ adjectives, 3+ adverbs." data-seed="place" data-cap="150" data-capmax="200" placeholder="Type here…" rows="6"></textarea></div>
+
+      <p class="q"><strong>Q12.</strong> Before you hand it in: read it out loud and clap at every owner + verb. Then name your <strong>best</strong> modifier and what it makes the reader see or feel.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Run-on check done: ___. My best modifier is ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Before you hand it in: read it out loud and clap at every owner + verb. Then name your best modifier and what it makes the reader see or feel." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>100–150 words about a place you love, at least 5 adjectives and 3 adverbs, one adverb swapped for a strong verb, and a run-on check done; then one sentence on your best modifier.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Modifiers paint the picture &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">🎨 Adjective</td><td>Describes a <strong>noun</strong>. Answers <em>which one? what kind? how many?</em> · <em>the <strong>steaming</strong> soup, <strong>three</strong> lanterns</em></td></tr>
+      <tr><td class="h">🏃 Adverb</td><td>Describes a <strong>verb</strong>, an adjective or another adverb. Answers <em>how? when? where? how much?</em> · <em>ran <strong>quickly</strong>, <strong>very</strong> tired, came <strong>yesterday</strong></em></td></tr>
+      <tr><td class="h">➡️ The arrow test</td><td>Draw an arrow from the describing word to the word it describes. Points at a noun → adjective. Points at a verb → adverb.</td></tr>
+      <tr><td class="h">👍 good / well</td><td><strong>good</strong> describes a noun (<em>a good game</em>) · <strong>well</strong> describes a verb (<em>she played well</em>).</td></tr>
+      <tr><td class="h">💪 Adverb or strong verb?</td><td><em>walked slowly</em> → <strong>crept</strong> · <em>said loudly</em> → <strong>shouted</strong>. If one strong verb can do it, use the verb.</td></tr>
+      <tr><td class="h">🎯 One precise beats three vague</td><td><em>the big huge giant dog</em> → <em>the <strong>enormous</strong> dog</em>.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Many adverbs end in <strong>-ly</strong>, but not all: <em>very, too, soon, here, never, well</em>.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Two owners in one sentence need a period, or <strong>, and / , so / because</strong>. A comma alone is a pause, not glue.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Language Arts 6 · Lesson 13";
+const LESSON_ID = "LA6-L13";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "M1": "Find a run-on in a paragraph I didn't write, without being told where it is.",
+  "M2": "Tell an adjective from an adverb by finding the word it describes.",
+  "M3": "Choose precise modifiers, and know when a strong verb works better than an adverb.",
+  "M4": "Explain how a writer's modifiers change what a reader sees and feels."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:3 },
+  { label:"Run-on hunt, then meet the modifiers", mins:15, part:"intro" },
+  { label:"Turn up the storm", mins:13, part:"guided" },
+  { label:"The night market", mins:14, part:"mastery" },
+  { label:"Start your place portrait", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Hunt a hidden run-on, then meet the words that paint the picture.", sheet: true, outcomes: ["M1", "M2"] },
+  guided: { title: "Guided Practice", sub: "One flat storm report, turned up in three stages.", sheet: true, outcomes: ["M2", "M3"] },
+  mastery: { title: "Independent Mastery", sub: "Read like a writer, then write like one.", sheet: true, outcomes: ["M3", "M4"] },
+  homework: { title: "Homework", sub: "A place you love, painted in words. Due Tuesday.", sheet: true, outcomes: ["M1", "M3", "M4"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Carry-it or no carry: still yours."},
+  i1:{star:"★",msg:"You found it without anyone pointing. That's the editor's eye."},
+  i2:{star:"★",msg:"You can draw the arrow. That's the whole trick."},
+  g1:{star:"★",msg:"Same storm, three stages, and now we can feel it. That's what editors do."},
+  m1:{star:"★",msg:"You read like a writer: you can say what a single word is doing. That's the hard part of this unit."},
+  h1:{star:"★",msg:"A whole place, painted in words, and every modifier earns its spot."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/modifier-market.jpg", "alt": "The same night market split diagonally: one half plain and pale with empty stalls, the other half full of glowing red lanterns, steaming food, piled fruit, fireworks, a girl running and laughing, and a cat stretching"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "workshop";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
