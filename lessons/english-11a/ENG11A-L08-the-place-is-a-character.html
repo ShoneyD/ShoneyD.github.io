@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG11A-L08 · The Place Is a Character</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG11A-L08</p>
+  <h1 id="pagetitle">English 11A · Lesson 8</h1>
+  <p class="sub" id="pagesub">The Place Is a Character.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick check on things from earlier lessons. <strong>No looking back</strong>: pulling it out of memory is the whole point.</p>
+
+      <p>From <strong>Signals in the Dust</strong> (2026-12-02):</p>
+
+      <p class="q"><strong>Q0a.</strong> "The ocean leaned on the hull, testing every seam." Which device is this?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q0a. &quot;The ocean leaned on the hull, testing every seam.&quot; Which device is this?" data-right="sjpgh4">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Personification">Personification</option>
+          <option value="Simile">Simile</option>
+          <option value="Metaphor">Metaphor</option>
+          <option value="Symbol">Symbol</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q0a. &quot;The ocean leaned on the hull, testing every seam.&quot; Which device is this? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Simile" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Close: the full sentence does have a "like/as" comparison later. But this part has no like or as. Look at what the ocean is DOING.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Could an ocean really lean or test?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Metaphor" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Fair guess, but a metaphor says one thing IS another. Nothing here is called something else.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at the verbs: who usually leans and tests?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Symbol" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The ocean could stand for danger, but a symbol is an object that means more than itself. Here the words give the ocean an action.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at the verbs: leaned, testing.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q0b.</strong> Why that device? Then name the feeling it gives the scene.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It's ___ because the ocean ___. That makes the scene feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q0b. Why that device? Then name the feeling it gives the scene." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick and one "why" sentence, from memory.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Places first">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Places first</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Places first</h2>
+
+      <p>Every story happens <strong>somewhere</strong>, and the somewhere is never neutral. A setting pulls three levers.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="lvT lvD" style="max-width:100%;height:auto">
+  <title id="lvT">Setting pulls three levers</title>
+  <desc id="lvD">A circle in the middle labelled Setting: where, when, conditions. Three arrows go out from it to three boxes. Left box: Mood, what the reader feels. Bottom box: Character, who the place changes. Right box: Events, what the place makes happen.</desc>
+  <g font-family="inherit" text-anchor="middle">
+    <circle cx="320" cy="70" r="66" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="320" y="64" font-size="20" font-weight="bold" fill="var(--ink)">Setting</text>
+    <text x="320" y="86" font-size="11.5" fill="var(--soft)">where · when · conditions</text>
+    <rect x="20" y="140" width="170" height="74" rx="12" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="105" y="170" font-size="17" font-weight="bold" fill="var(--ink)">1 · Mood</text>
+    <text x="105" y="194" font-size="13" fill="var(--soft)">what YOU feel</text>
+    <rect x="235" y="150" width="170" height="74" rx="12" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="320" y="180" font-size="17" font-weight="bold" fill="var(--ink)">2 · Character</text>
+    <text x="320" y="204" font-size="13" fill="var(--soft)">who it changes</text>
+    <rect x="450" y="140" width="170" height="74" rx="12" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="535" y="170" font-size="17" font-weight="bold" fill="var(--ink)">3 · Events</text>
+    <text x="535" y="194" font-size="13" fill="var(--soft)">what it makes happen</text>
+    <path d="M272 104 L150 136 M160 128 L148 137 L162 142" stroke="var(--ink)" stroke-width="3" fill="none"/>
+    <path d="M320 137 V146 M312 138 L320 148 L328 138" stroke="var(--ink)" stroke-width="3" fill="none"/>
+    <path d="M368 104 L490 136 M478 128 L492 137 L478 142" stroke="var(--ink)" stroke-width="3" fill="none"/>
+  </g>
+</svg>
+      <figcaption>One place, three levers. A full answer says which lever, and how.</figcaption>
+      </figure>
+
+      <p>Four <strong>real places</strong> on Earth. Look at each one as just a place first. Don't open the "Which story?" boxes yet.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:.6rem 0 1rem">
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Star_Wars_in_Tunisia_-_Lars_Homestead_in_Chott_el_Djerid.jpg?width=640" alt="A small round domed building alone on a flat, cracked, pale salt flat under an empty sky" style="width:100%;border-radius:10px">
+    <figcaption><strong>A · Chott el Djerid, Tunisia.</strong> A salt flat on the edge of the Sahara.
+      <details><summary>Which story?</summary>The outside of Luke Skywalker's home on Tatooine, <em>Star Wars</em> (1977). A moisture farm in the middle of nowhere.</details></figcaption>
+  </figure>
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mt._Hood_and_Timberline_Lodge,_1943.jpg?width=640" alt="A large stone-and-timber lodge half buried in deep snow at the foot of a white mountain" style="width:100%;border-radius:10px">
+    <figcaption><strong>B · Timberline Lodge, Mount Hood, Oregon.</strong> Winter, 1943.
+      <details><summary>Which story?</summary>The outside of the Overlook Hotel in <em>The Shining</em>: a family takes a job looking after an empty hotel, and the snow seals them in for the whole winter.</details></figcaption>
+  </figure>
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Hobbiton.jpg?width=640" alt="Round green doors set into grassy hillsides, with gardens, flowers and a bright sky" style="width:100%;border-radius:10px">
+    <figcaption><strong>C · Matamata, New Zealand.</strong> A sheep farm in the green Waikato hills.
+      <details><summary>Which story?</summary>The Shire, home of the hobbits in <em>The Lord of the Rings</em>. The place Frodo has to leave.</details></figcaption>
+  </figure>
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Dust_Bowl_-_Dallas,_South_Dakota_1936.jpg?width=640" alt="Farm machinery and a fence buried almost to the top in drifted dust beside a barn" style="width:100%;border-radius:10px">
+    <figcaption><strong>D · Dallas, South Dakota.</strong> May 1936.
+      <details><summary>Which story?</summary>The Dust Bowl. The dust that opens <em>The Grapes of Wrath</em>, chapter 1.</details></figcaption>
+  </figure>
+</div>
+<p style="font-size:.85em;color:var(--soft)">Photos via Wikimedia Commons: Lars Homestead set (Commons contributor); Timberline Lodge, U.S. Forest Service, 1943; Hobbiton, Rob Chandler (CC BY-SA); Dust Bowl, USDA, 1936 (public domain).</p>
+      <figcaption>Four real places. Three of them became famous as somewhere else.</figcaption>
+      </figure>
+
+      <p>Pick the place that hits you hardest. Name the mood, then prove it with two things you can actually <strong>see</strong> in the photo.</p>
+
+      <p class="q"><strong>Q1.</strong> Which place? What mood does it give you, and which two details create it?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Place ___ feels ___. The two details that do it are ___ and ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Which place? What mood does it give you, and which two details create it?" placeholder="Two sentences. A mood word is a feeling: lonely, trapped, cozy, eerie, hopeless, peaceful." rows="3"></textarea></div>
+
+      <p>Now open the reveal under <strong>A</strong>. Luke grows up on that farm, in all that empty space. That's lever 2: the place shaping a person.</p>
+
+      <p class="q"><strong>Q2.</strong> How does the empty desert farm shape Luke as a character?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. How does the empty desert farm shape Luke as a character?" data-right="1e01w67">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="It makes him restless: he wants off the planet, so he says yes to adventure">It makes him restless: he wants off the planet, so he says yes to adventure</option>
+          <option value="It makes him tough and happy with farm life, so he doesn&#x27;t want to leave">It makes him tough and happy with farm life, so he doesn&#x27;t want to leave</option>
+          <option value="It gives the story a cheerful, hopeful mood">It gives the story a cheerful, hopeful mood</option>
+          <option value="It explains why the Empire attacks his planet">It explains why the Empire attacks his planet</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q2. How does the empty desert farm shape Luke as a character? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="It makes him tough and happy with farm life, so he doesn&#x27;t want to leave" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Half right: a hard place can make someone capable. But think about what a character in an empty place usually WANTS, and whether Luke stays.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask: does the story start because he's content, or because he isn't?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="It gives the story a cheerful, hopeful mood" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That's a mood answer, and the question asks about lever 2, the person. Look at the photo again too: is "cheerful" what that emptiness gives off?</p>
+        <p class="worked-hint"><strong>Hint:</strong> Stay on Luke: what does living there make him want?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="It explains why the Empire attacks his planet" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That's reaching for lever 3, events, and the place doesn't really cause an attack. The question is about what the place does to Luke himself.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Think about how you'd feel growing up out there.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q3.</strong> Why that answer? Connect one detail of the place to something Luke wants or does.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because the farm is ___, Luke ___. That matters to the story because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why that answer? Connect one detail of the place to something Luke wants or does." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q1 names a place, a mood word and two details from the photo; Q2 picked and Q3 explains it in 2 sentences.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="The swap test">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; The swap test</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; The swap test</h2>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p><strong>Out loud, together (3 min).</strong> Sean reads a swap, Gavin says what breaks: 1. <em>The Shining</em>, but the hotel is a packed beach resort in July. 2. The hobbits' Shire, but it's a grey city of factories and smoke. 3. Luke's farm, but it's in the middle of a busy space city. For each: which lever breaks first: mood, character, or events?</p>
+      </div>
+
+      <p>Move a story somewhere else, and watch what breaks. Whatever breaks is what the setting was doing.</p>
+
+      <p class="q"><strong>Q4.</strong> Did the three swaps out loud with your teacher?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. Did the three swaps out loud with your teacher?" data-said placeholder="Type here…"></div>
+
+      <p>Now one on your own. Pick swap 1, 2 or 3 from the talk-through, or invent your own (any movie, show, game or book).</p>
+
+      <p class="q"><strong>Q5.</strong> Your swap: what breaks? Hit all three levers.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; If ___ were set in ___ instead, the mood would ___. A character would change because ___. And this event couldn't happen: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Your swap: what breaks? Hit all three levers." data-name="swap" placeholder="3 sentences, one per lever." rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q4 tapped after the talk-through; Q5 picks a swap and names what breaks for all three levers in 3 sentences.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Manzanar: the place pushes back">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Manzanar: the place pushes back</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Manzanar: the place pushes back</h2>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:.6rem 0 1rem">
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Ansel_Adams_-_Farm_workers_and_Mt._Williamson.jpg?width=640" alt="Farm workers in a field under a huge sky, with the jagged peak of Mount Williamson rising behind them" style="width:100%;border-radius:10px">
+    <figcaption><strong>Manzanar, 1943.</strong> Farm workers below Mount Williamson. Photo: Ansel Adams (public domain, Library of Congress).</figcaption>
+  </figure>
+  <figure style="margin:0">
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Manzanar_Relocation_Center,_Manzanar,_California._Street_scene_of_barrack_homes..._-_NARA_-_538128_-_restored.png?width=640" alt="Rows of low tar-paper barracks along a bare dirt street, the air thick and grey with blown dust" style="width:100%;border-radius:10px">
+    <figcaption><strong>Manzanar, July 1942.</strong> Barrack homes in a windstorm. Photo: Dorothea Lange (public domain, National Archives).</figcaption>
+  </figure>
+</div>
+      <figcaption>The same camp. One photographer saw the mountains; the other saw the dust. This chapter has both: Mount Whitney in para 31, the sandstorm in para 33.</figcaption>
+      </figure>
+
+      <p>Manzanar was built to <strong>hold</strong> about ten thousand people in the desert. Use the chapter you just read, and give a <strong>paragraph number</strong> each time. Start with lever 1.</p>
+
+      <p class="q"><strong>Q6.</strong> Pick one detail of the camp: the cubicle, the wind, the sand, the dark after the storm. What mood does it create?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In paragraph ___, ___. That makes the camp feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Pick one detail of the camp: the cubicle, the wind, the sand, the dark after the storm. What mood does it create?" placeholder="Two sentences. The detail and its paragraph first, then the feeling." rows="3"></textarea></div>
+
+      <p>Lever 2. Places change people. Watch what the camp does to Papa.</p>
+
+      <p class="q"><strong>Q7.</strong> How does the camp change Papa? Point to one paragraph where you can see it.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because the camp ___, Papa ___. You can see it in paragraph ___, when ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. How does the camp change Papa? Point to one paragraph where you can see it." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Lever 3. Write yours <strong>before</strong> you look at the model. It opens after you write.</p>
+
+      <p class="q"><strong>Q8.</strong> Name one thing that happens in this chapter that could only happen because of where they are.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In paragraph ___, ___ happens because the camp ___. Outside the camp, ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Name one thing that happens in this chapter that could only happen because of where they are." data-name="event" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>The fight in paragraphs 31–34 only happens because of Manzanar. The loyalty oath exists because they're locked up, the meeting is in the block's mess hall, and the 'inu' rumor spreads because everyone lives on top of each other. Then the camp's sandstorm is what finally ends the fight.</p></div>
+      </div>
+
+      <p class="q"><strong>Q9.</strong> Compare: what did the model catch that you didn't, or what did you catch that it didn't?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="event"><p class="lab">Q8.</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The model ___, but mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Compare: what did the model catch that you didn&#x27;t, or what did you catch that it didn&#x27;t?" placeholder="One sentence." rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q6 one detail with its paragraph number + the mood; Q7 how the camp changes Papa, with a paragraph number; Q8 one event that only happens because of the camp; Q9 one sentence comparing with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Your setting paragraph">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your setting paragraph</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your setting paragraph</h2>
+
+      <p>Three doors. <strong>All of them are full credit.</strong></p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 160" role="img" aria-labelledby="d3T d3D" style="max-width:100%;height:auto">
+  <title id="d3T">Three doors</title>
+  <desc id="d3D">Three doors side by side. Door A, Manzanar, from your reading. Door B, the Dust Bowl, Grapes of Wrath chapters 1 to 4. Door C, your pick: any movie, show, game or book you know well.</desc>
+  <g font-family="inherit" text-anchor="middle">
+    <rect x="20"  y="10" width="180" height="140" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="110" y="55" font-size="26">🏔️</text>
+    <text x="110" y="88" font-size="17" font-weight="bold" fill="var(--ink)">Door A · Manzanar</text>
+    <text x="110" y="112" font-size="13" fill="var(--soft)">from your reading</text>
+    <rect x="230" y="10" width="180" height="140" rx="10" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="3"/>
+    <text x="320" y="55" font-size="26">🌪️</text>
+    <text x="320" y="88" font-size="17" font-weight="bold" fill="var(--ink)">Door B · Dust Bowl</text>
+    <text x="320" y="112" font-size="13" fill="var(--soft)">Grapes, ch. 1–4</text>
+    <rect x="440" y="10" width="180" height="140" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="530" y="55" font-size="26">🎮</text>
+    <text x="530" y="88" font-size="17" font-weight="bold" fill="var(--ink)">Door C · Your pick</text>
+    <text x="530" y="112" font-size="13" fill="var(--soft)">movie, show, game, book</text>
+  </g>
+</svg>
+      <figcaption>Same paragraph, three roads.</figcaption>
+      </figure>
+
+      <p><strong>Door A · Manzanar.</strong> Use today's chapter, with paragraph numbers. <strong>Door B · The Dust Bowl</strong> in <em>The Grapes of Wrath</em>, chapters 1–4. <strong>Door C · Your pick:</strong> any setting from a movie, show, game or book you know really well (a map you've played a hundred times counts).</p>
+
+      <p><strong>Done looks like:</strong> 6–8 sentences. Name the setting with two specific details, then one sentence for each lever (mood, character, an event), and each one says <strong>how</strong> the place causes it.</p>
+
+      <p class="q"><strong>Q10.</strong> Your setting paragraph: setting → mood → character → event.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In ___, the setting is ___, where ___ and ___. This makes the mood feel ___ because ___. The place changes ___, who ___. It also causes ___, which ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Your setting paragraph: setting → mood → character → event." placeholder="6–8 sentences. Say it out loud first if that&#x27;s easier, then type. Spelling doesn&#x27;t count." rows="3"></textarea></div>
+
+      <p>Last move: the swap test on your own setting. Here's the one you did in class.</p>
+
+      <p class="q"><strong>Q11.</strong> Move your setting somewhere else. What breaks first?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="swap"><p class="lab">Your swap test from class</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; If this were set in ___ instead, the first thing to break would be ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Move your setting somewhere else. What breaks first?" placeholder="Two sentences." rows="3"></textarea></div>
+
+      <p><strong>Before you close this page:</strong> press <strong>📋 Copy everything</strong> at the bottom, go to the Canvas assignment, click <strong>Text Submission</strong>, paste, and press <strong>Submit</strong>, <em>even if you're not finished</em>. You can submit again later.</p>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q10 is 6–8 sentences: the setting with 2 specific details, plus one sentence each for mood, character and an event, each saying HOW the place causes it. Q11 is one swap sentence + one sentence on what breaks.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Setting, and the three levers it pulls &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Setting</td><td>WHERE and WHEN, plus the conditions: weather, season, era, who's in charge, how crowded or empty it is. A snowed-in hotel in winter is a different setting from the same hotel in July.</td></tr>
+      <tr><td class="h">Lever 1 · Mood</td><td>The feeling the READER gets from the place: dread, calm, loneliness, wonder, claustrophobia. (Tone is the writer's attitude; mood is yours.)</td></tr>
+      <tr><td class="h">Lever 2 · Character</td><td>How the place shapes a person: what it makes them want, fear, give up, or become. Look for who changes because of where they are.</td></tr>
+      <tr><td class="h">Lever 3 · Events</td><td>What happens BECAUSE of the place: what it makes possible, what it blocks, what it forces. If the event couldn't happen anywhere else, the setting caused it.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The swap test:</strong> move the story somewhere else. Whatever breaks (the mood, a character, an event) is what the setting was doing.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;"><strong>Full answer:</strong> place detail → which lever → what it does. 'The camp is dusty' is a description; 'the dust gets into everything, so Mama can't keep a clean home, and she starts to give up' is analysis.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 11A · Lesson 8";
+const LESSON_ID = "ENG11A-L08";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how setting influences mood, character development, and events in a text."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up: outstanding work", mins:8 },
+  { label:"Places first: four real places", mins:15, part:"intro" },
+  { label:"Read: Farewell to Manzanar, Yes Yes No No", mins:8 },
+  { label:"Manzanar: the place pushes back", mins:11, part:"guided" },
+  { label:"Start: your setting paragraph", mins:6, part:"mastery" },
+  { label:"Copy, paste, submit", mins:2 }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Real places first, then the stories that were set there. What is each place doing to the story?", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "Manzanar was built to hold people. Watch what it does to them.", sheet: true, outcomes: ["O1"] },
+  mastery: { title: "Independent Mastery", sub: "Pick a door. All three end at the same paragraph.", sheet: true, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Pulled back from memory. That is how it sticks."},
+  i1:{star:"★",msg:"Four places read like a director. That's the outcome's first move."},
+  i2:{star:"★",msg:"You moved a story and saw what broke. That's how you prove a setting matters."},
+  g1:{star:"★",msg:"You read a real place the way you read the movie sets. That's the outcome on a real book."},
+  m1:{star:"★",msg:"Setting → mood, character, events, all in your own paragraph. That's the outcome, done."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/manzanar-setting.jpg", "alt": "A painted Owens Valley: rows of dark barracks and a guard tower under snowy Sierra Nevada peaks, dust blowing, apple trees in front"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
