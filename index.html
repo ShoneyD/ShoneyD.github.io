@@ -267,6 +267,18 @@
 const ITEMS = [
   {
     type: 'activity',
+    course: 'English 12A',
+    file: 'activities/three-fights-sort.html',
+    engine: 'sort', variant: 'beowulf-three-fights', version: 1, updated: '2026-12-09',
+    title: 'Three Fights',
+    tag: 'sort',
+    desc: 'Beowulf’s structure, not its plot. Nine pieces of evidence with line numbers from the Raffel translation (no weapon needed; the arm in the rafters; Hrunting fails; the giants’ sword; the shield melts; the blade cracks; fate against him…) sorted into Fight 1 (Grendel, Heorot), Fight 2 (Grendel’s mother, the mere) and Fight 3 (the dragon, the tower); two are traps. Then what fails him at each fight and what that does to a listener (two decoys: “the monsters just get bigger” and “Anglo-Saxon swords were bad”). Then one written question: what keeps failing, and what is the poem setting you up for?',
+    skills: 'Structure · escalation · foreshadowing · Beowulf · epic poetry · evidence with line numbers',
+    note: 'Rejiggered from word-floors-sort.html (same three-panel sort engine); content in SOURCE, QUOTES, IMPACTS, IMPACT_SLOTS, CAT_NAME and the three panels. Line numbers are Burton Raffel (Savvas excerpt), quotes kept to a few words. The Part 3 box has no starter inside it. Participation, not a grade: the lesson (ENG12A-L14) carries the graded writing.',
+    height: 1300
+  },
+  {
+    type: 'activity',
     course: 'English',
     file: 'activities/mishas-mood-story-game.html',
     engine: 'lullaby', variant: 'mood-missions', version: 2, updated: '2026-11-03',
@@ -1063,6 +1075,45 @@ const ITEMS = [
       { key: 'guided', label: '⭐🗺️ Guided Practice: The case for the jewel' },
       { key: 'mastery', label: '✏️🌍 Independent Mastery: Name the big idea' },
       { key: 'homework', label: '✏️🎭 Homework: Your turn with her tools' }
+    ]
+  },
+  {
+    type: 'lesson',
+    id:   'ENG12A-L13',
+    course: 'English 12A',
+    file: 'lessons/english-12a/ENG12A-L13-built-to-be-heard.html',
+    updated: '2026-12-09',
+    title: '📜 Built to Be Heard',
+    tag: 'lesson',
+    desc: 'Beowulf, Day 1 of course lesson 4/20 (structure → meaning), the line. A Previously-on floors warm-up (Beowulf is all ground floor); the one surviving manuscript and the 1731 fire (timeline + the real first page); the first line in Old English beside Hall (1892) with the half-lines and the alliterating first sounds marked; Grendel’s approach performed aloud stomping the beats; why the build helps a scop with no book (model answer after he commits); a line from his own Raffel copy; Raffel’s kenning-like names for Grendel (line 323); his own kenning; a homework boast in half-lines.',
+    skills: 'Epic poetry · Beowulf · structure · half-line · caesura · alliteration · kenning · oral tradition · scop · manuscript history · Old English',
+    note: 'shape: workshop. Raffel (Savvas excerpt) is under copyright, so it is quoted in a few words with line numbers; longer lines are J. Lesslie Hall (1892) and the Old English, both public domain. Manuscript facts checked 9 Dec 2026. Word budgets (cap:) on every box, one out-loud step with said:. Puzzle art assets/puzzles/heorot-night.svg. 8 answer boxes, scaffold:high.',
+    height: 1700,
+    parts: [
+      { key: 'intro', label: '⭐📜 Introduce the Concept: Previously on… and one burnt book' },
+      { key: 'guided', label: '⭐🥁 Guided Practice: Inside the line' },
+      { key: 'mastery', label: '✏️🐋 Independent Mastery: Name it like a poet' },
+      { key: 'homework', label: '✏️🎤 Homework: Your boast' }
+    ]
+  },
+  {
+    type: 'lesson',
+    id:   'ENG12A-L14',
+    course: 'English 12A',
+    file: 'lessons/english-12a/ENG12A-L14-three-fights-and-a-funeral.html',
+    updated: '2026-12-09',
+    title: '🐉 Three Fights and a Funeral',
+    tag: 'lesson',
+    desc: 'Beowulf, Day 2 of course lesson 4/20 (structure → meaning), the whole poem. A kenning recall; the full poem’s opening funeral (Hall, 1892) and a diagram of the whole shape (funeral → three rising fights → funeral); lines 489–867 of his Raffel copy; the Three Fights sort; a trial (commit a verdict on “the fights just make it longer,” then argue the other side out loud with Sean); what the funeral frame does (model, then compare); a theme someone could argue with, built from the shape; does the shape still work in a modern story; a verdict paragraph seeded from his answers.',
+    skills: 'Epic poetry · Beowulf · structure · escalation · frame narrative · foreshadowing · theme · evaluating structure · myths and modern stories',
+    note: 'shape: trial. Raffel quoted in a few words with line numbers; the opening funeral is Hall (1892), public domain. The Three Fights activity is participation; every graded part has his own writing. Word budgets on every box, one out-loud step. Puzzle art assets/puzzles/beowulf-tower.svg. 8 answer boxes, scaffold:high.',
+    height: 1700,
+    parts: [
+      { key: 'intro', label: '⭐🕯️ Introduce the Concept: Previously on… and a funeral' },
+      { file: 'activities/three-fights-sort.html', label: '⭐⚔️ Guided Practice: Three Fights', height: 1300 },
+      { key: 'guided', label: '⭐⚖️ Guided Practice: The trial: is the shape the point?' },
+      { key: 'mastery', label: '✏️🐉 Independent Mastery: What the shape says' },
+      { key: 'homework', label: '✏️📜 Homework: Your verdict' }
     ]
   },
   {
