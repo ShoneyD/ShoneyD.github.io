@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG10AH-L04 · A House of My Own</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG10AH-L04</p>
+  <h1 id="pagetitle">Honors English 10A · Lesson 4</h1>
+  <p class="sub" id="pagesub">A House of My Own.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on: a poem&#x27;s shape">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on: a poem's shape</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on: a poem's shape</h2>
+
+      <p>Last class you reshaped sentences with line breaks and punctuation.</p>
+
+      <p class="q">W1. In one sentence: what can a line break or a punctuation mark do to a word?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="W1. In one sentence: what can a line break or a punctuation mark do to a word?" data-cap="25" data-capmax="40" rows="3">A line break can make a word </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; A line break can make a word ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence: one thing a line break or punctuation mark can do to a word.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Two wish lists">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Two wish lists</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Two wish lists</h2>
+
+      <p><strong>"An Old Woman of the Roads"</strong> by <strong>Padraic Colum</strong> (Ireland, 1907). An old woman who has no home walks the roads of Ireland. Here is how the poem opens.</p>
+
+      <figure class="dia">
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.08rem;line-height:1.8">O, to have a little house!<br>To own the hearth and stool and all!<br>The heaped-up sods upon the fire,<br>The pile of turf against the wall!<br><br>To have a clock with weights and chains<br>And pendulum swinging up and down!<br>A dresser filled with shining delph,<br>Speckled and white and blue and brown!</blockquote>
+      <figcaption><strong>hearth</strong> = the fireplace · <strong>sods / turf</strong> = dried blocks of peat, burned for heat · <strong>delph</strong> = cheap plates and cups, shown off on a dresser.</figcaption>
+      </figure>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 190" width="100%" style="max-width:40rem;display:block;margin:1rem auto" role="img" aria-label="Two sentence shapes. Left: short bursts, each ending in an exclamation mark, labelled excited, wanting. Right: one long chain of And, And, And, labelled tired, dragging on.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <text x="160" y="24" font-size="14" font-weight="bold" fill="var(--ink)">💥 Short bursts</text>
+    <rect x="40" y="40" width="160" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="215" y="58" font-size="18" font-weight="bold" fill="var(--alert)">!</text>
+    <rect x="40" y="74" width="200" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="255" y="92" font-size="18" font-weight="bold" fill="var(--alert)">!</text>
+    <rect x="40" y="108" width="130" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="185" y="126" font-size="18" font-weight="bold" fill="var(--alert)">!</text>
+    <text x="160" y="165" font-size="12" fill="var(--soft)">eager · wanting · excited</text>
+    <text x="480" y="24" font-size="14" font-weight="bold" fill="var(--ink)">🔗 And… and… and…</text>
+    <rect x="340" y="40" width="280" height="24" rx="6" fill="var(--card)" stroke="var(--soft)"/><text x="360" y="57" font-size="12" fill="var(--ink)" text-anchor="start">And …</text>
+    <rect x="340" y="74" width="280" height="24" rx="6" fill="var(--card)" stroke="var(--soft)"/><text x="360" y="91" font-size="12" fill="var(--ink)" text-anchor="start">And …</text>
+    <rect x="340" y="108" width="280" height="24" rx="6" fill="var(--card)" stroke="var(--soft)"/><text x="360" y="125" font-size="12" fill="var(--ink)" text-anchor="start">And …</text>
+    <text x="480" y="165" font-size="12" fill="var(--soft)">tired · heavy · it never ends</text>
+  </g>
+</svg>
+      <figcaption>The same speaker can sound like either one. The shape of the sentence carries the feeling before the words do.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> How does she sound in stanzas 1–2? Name the feeling, and one punctuation mark or sentence shape that shows it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. How does she sound in stanzas 1–2? Name the feeling, and one punctuation mark or sentence shape that shows it." data-name="wish" data-cap="35" data-capmax="55" rows="3">She sounds ___, and you can tell because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; She sounds ___, and you can tell because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence on her mood in stanzas 1–2 with the punctuation that shows it.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Break it yourself">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Break it yourself</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Break it yourself</h2>
+
+      <p>Later in the poem her mood changes. Here's stanza 5, written as <strong>prose</strong>, with no line breaks.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.85">Och! but I'm weary of mist and dark, and roads where there's never a house nor bush, and tired I am of bog and road, and the crying wind and the lonesome hush!</div>
+      <figcaption><strong>Och</strong> = an Irish "oh!" of frustration · <strong>bog</strong> = wet, muddy land where turf is dug.</figcaption>
+      </figure>
+
+      <p><strong>Step 1.</strong> Break it into <strong>four lines</strong> yourself. Press Enter where you want each line to end.</p>
+
+      <p class="q"><strong>Q2.</strong> Your four lines.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Your four lines." data-name="mybreak" data-cap="35" data-capmax="45" rows="3">Och! but I&#x27;m weary of mist and dark,</textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Och! but I'm weary of mist and dark, / And roads where there's never a house nor bush, / And tired I am of bog and road, / And the crying wind and the lonesome hush!  (Each / is where Colum ends a line.)</p></div>
+      </div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Och! but I'm weary of mist and dark,____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p><strong>Step 2.</strong> Unlock Colum's version and compare. Then answer Q3.</p>
+
+      <p class="q"><strong>Q3.</strong> Three of Colum's four lines start with <strong>"And"</strong>. What does that do to how the stanza feels?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="mybreak"><p class="lab">Q2.</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Three of Colum&#x27;s four lines start with &quot;And&quot;. What does that do to how the stanza feels?" data-cap="35" data-capmax="55" rows="3">Starting the lines with “And” makes the stanza feel </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Starting the lines with “And” makes the stanza feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p><strong>Step 3.</strong> Here is how the poem ends.</p>
+
+      <figure class="dia">
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.08rem;line-height:1.8">And I am praying to God on high,<br>And I am praying Him night and day,<br>For a little house—a house of my own—<br>Out of the wind's and the rain's way.</blockquote>
+      <figcaption>Notice the dashes around "a house of my own". What do they make you stop on?</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q4.</strong> Her tone at the start vs. her tone at the end: name both, and one change in the <strong>sentences</strong> that shows it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Her tone at the start vs. her tone at the end: name both, and one change in the sentences that shows it." data-name="tones" data-cap="40" data-capmax="60" rows="3">At the start she sounds ___, but by the end she sounds ___. The sentences change from </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; At the start she sounds ___, but by the end she sounds ___. The sentences change from ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Your four lines, one sentence on what Colum's "And"s do, and two tones named with the change that shows them.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="A refrain that changes">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; A refrain that changes</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; A refrain that changes</h2>
+
+      <p><strong>"The Stolen Child"</strong> by <strong>W. B. Yeats</strong> (Ireland, 1886). In Irish folk tales, faeries sometimes lured human children away. In the poem, the faeries call to a child with this <strong>refrain</strong>, which comes back at the end of every stanza:</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.08rem;line-height:1.8">Come away, O human child!<br>To the waters and the wild<br>With a faery, hand in hand,<br>For the world's more full of weeping than you can understand.</blockquote>
+
+      <p>And here is the <strong>last</strong> stanza of the poem:</p>
+
+      <figure class="dia">
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.08rem;line-height:1.8">Away with us he's going,<br>The solemn-eyed:<br>He'll hear no more the lowing<br>Of the calves on the warm hillside<br>Or the kettle on the hob<br>Sing peace into his breast,<br>Or see the brown mice bob<br>Round and round the oatmeal-chest.<br>For he comes, the human child,<br>To the waters and the wild<br>With a faery, hand in hand,<br>From a world more full of weeping than he can understand.</blockquote>
+      <figcaption><strong>solemn-eyed</strong> = with a serious, sad look · <strong>lowing</strong> = the sound cows make · <strong>hob</strong> = a shelf beside the fire.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q5.</strong> Compare the refrain with the last four lines. What changed, and what does that small change tell you?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Compare the refrain with the last four lines. What changed, and what does that small change tell you?" data-name="refrain" data-cap="35" data-capmax="55" rows="3">In the last refrain, “___” changes to “___”, which shows </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; In the last refrain, “___” changes to “___”, which shows ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Discuss with Sean: is the faeries' world an escape or a trap? What does the child lose? Would Frank McCourt go with them?</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> Discussed out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q6. Discussed out loud." data-said placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence on what changes in the last refrain, and the discussion answered out loud.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="One sentence that does a lot">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; One sentence that does a lot</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; One sentence that does a lot</h2>
+
+      <p><strong>Step 1.</strong> Pick <strong>one</strong> poem: Colum or Yeats. List your ideas in any order: a syntax choice, the feeling it creates, a few words you could quote, what the poem is really about. Short notes are fine.</p>
+
+      <p class="q"><strong>Q7.</strong> My ideas (any order, notes are fine).</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. My ideas (any order, notes are fine)." data-name="ideas" data-cap="40" data-capmax="70" rows="3">Poem: ___. Syntax choice: </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Poem: ___. Syntax choice: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p><strong>Step 2.</strong> Put your ideas into the four slots, in order. Use the joins in the table if you want.</p>
+
+      <figure class="dia">
+<table>
+  <tr><th>Slot</th><th>What goes here</th><th>Joins you can use</th></tr>
+  <tr><td>1 · Claim</td><td>One syntax choice + the tone it creates</td><td>"In ___, the poet uses ___ to create a ___ tone."</td></tr>
+  <tr><td>2 · Evidence</td><td>A few words from the poem, in quotation marks</td><td>"For example, …" · "This is clearest in the line …"</td></tr>
+  <tr><td>3 · What it shows</td><td>How that shape makes the reader feel it</td><td>"This shows …" · "Because of this, the reader …"</td></tr>
+  <tr><td>4 · Why it matters</td><td>What the poem is really about</td><td>"This matters because …" · "In the end, the poem …"</td></tr>
+</table>
+      <figcaption>Four slots, in order. A full slot is one or two sentences.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q8.</strong> One paragraph, four slots.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. One paragraph, four slots." data-name="para" data-cap="120" data-capmax="170" rows="3">In “An Old Woman of the Roads,” </textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>In "An Old Woman of the Roads," Padraic Colum uses repetition of "And" to create a weary, longing tone. For example, three lines of the fifth stanza begin with "And," piling up "roads," "bog" and "the crying wind." This shows that her life on the road feels endless, because each "And" adds one more thing she is tired of, and the sentence never seems to stop. This matters because it makes her simple wish for "a house of my own" feel desperate rather than greedy: by the end, she is not dreaming anymore; she is praying.</p></div>
+      </div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; In “An Old Woman of the Roads,” ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p class="q"><strong>Q9.</strong> Compare yours with the model. One move the model makes that you could use, or one thing yours does better.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="para"><p class="lab">My analysis</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Compare yours with the model. One move the model makes that you could use, or one thing yours does better." data-cap="30" data-capmax="50" rows="3">The model ___, and mine </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The model ___, and mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Ideas listed first, then one paragraph in four slots (claim, evidence, what it shows, why it matters), then compared with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Chapter 5, three sentences">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Chapter 5, three sentences</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Chapter 5, three sentences</h2>
+
+      <p>Read <strong>chapter 5</strong> of <em>Angela's Ashes</em>. Frank McCourt shapes his sentences on purpose too. Watch for <strong>one</strong> of these:</p>
+
+      <ul>
+        <li><strong>A long "and… and… and…" sentence</strong>, like Colum's road</li>
+        <li><strong>A very short sentence</strong> that stops you cold</li>
+        <li><strong>People talking with no quotation marks</strong></li>
+      </ul>
+
+      <p>Pick one sentence, copy <strong>a few words</strong> of it with the page number, and write three sentences: what the shape is, and what mood it creates.</p>
+
+      <p class="q"><strong>Q10.</strong> Three sentences on one McCourt sentence from chapter 5.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Three sentences on one McCourt sentence from chapter 5." data-seed="refrain | tones" data-cap="70" data-capmax="100" rows="6">On page ___, McCourt writes “</textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; On page ___, McCourt writes “____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Chapter 5 read, then three sentences: the sentence you picked (a few words quoted, with the page), its shape, and the mood it creates. Then Copy → Canvas → Submit.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Words for today &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Syntax</td><td>The shape of a sentence: how long it is, its punctuation, its word order, what repeats.</td></tr>
+      <tr><td class="h">Tone</td><td>The feeling behind the words: the speaker's attitude. Be exact: longing, weary, homesick, desperate, hopeful.</td></tr>
+      <tr><td class="h">Exclamation</td><td>A sentence that bursts: short, with "!". It sounds excited, eager or desperate.</td></tr>
+      <tr><td class="h">Polysyndeton</td><td>Using "and" again and again: "and… and… and…". It makes a list feel endless, heavy or breathless.</td></tr>
+      <tr><td class="h">Refrain</td><td>Lines that come back again and again. When a refrain changes even one word, notice it.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>Every syntax answer needs an effect:</strong> not just "there are lots of ands" but "the ands make the reader feel…".</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">Typos and capitals don't cost you today. Ideas do the work.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 10A · Lesson 4";
+const LESSON_ID = "ENG10AH-L04";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how syntax and structure (sentence length, punctuation, repetition, line breaks) shape a poem's meaning and tone.",
+  "O2": "Discuss how poetic choices create meaning and emotional impact, and respond to another reading."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:4 },
+  { label:"Two wish lists", mins:12, part:"intro" },
+  { label:"Break it yourself", mins:12, part:"guided" },
+  { label:"One sentence that does a lot", mins:17, part:"mastery" },
+  { label:"Chapter 5, three sentences", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Same speaker, two moods. Her sentences change shape with her.", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "You break the lines first. Then see where the poet broke them.", sheet: true, outcomes: ["O1", "O2"] },
+  mastery: { title: "Independent Mastery", sub: "One paragraph, four slots, one poem's shape explained.", sheet: true, outcomes: ["O1"] },
+  homework: { title: "Homework", sub: "Read chapter 5. Find one sentence whose shape sets the mood.", sheet: false, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Still yours. That's exactly the tool you need today."},
+  i1:{star:"★",msg:"You heard the shape of a feeling. That's what syntax is."},
+  g1:{star:"★",msg:"You shaped the lines first, then saw why the poet chose his. That's analysis from the inside."},
+  g2:{star:"★",msg:"You caught a one-word change in a refrain. Most readers miss that."},
+  m1:{star:"★",msg:"Four slots, in order, about how a poem's shape makes a feeling. That's a full Honors analysis paragraph."},
+  h1:{star:"★",msg:"Read, found, explained. You just did to a memoir what you did to two poems."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/cottage-road.svg", "alt": "A storybook picture at dusk: a small white Irish cottage with a glowing window and smoke from the chimney on a green hill, while a long empty road winds past it through purple bog land under a windy sky, with a small figure in a shawl walking on the road"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

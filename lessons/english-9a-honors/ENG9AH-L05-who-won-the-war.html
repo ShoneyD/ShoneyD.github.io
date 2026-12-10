@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG9AH-L05 · Who Won the War</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG9AH-L05</p>
+  <h1 id="pagetitle">Honors English 9A · Lesson 5</h1>
+  <p class="sub" id="pagesub">Who Won the War.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick check on things from earlier lessons. <strong>No looking back</strong>: pulling it out of memory is the whole point.</p>
+
+      <p>From <strong>Words That Move a Nation</strong> (2026-12-03):</p>
+
+      <p class="q"><strong>Q0a.</strong> Which door does this poster mainly use?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q0a. Which door does this poster mainly use?" data-right="155zksc">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Pathos: it makes women feel strong, proud and part of a team">Pathos: it makes women feel strong, proud and part of a team</option>
+          <option value="Logos: the flexed arm is proof that women can do the work">Logos: the flexed arm is proof that women can do the work</option>
+          <option value="Ethos: a famous expert promises the job is safe">Ethos: a famous expert promises the job is safe</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q0a. Which door does this poster mainly use? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Logos: the flexed arm is proof that women can do the work" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good noticing: the arm really is the center of the poster. But an arm in a drawing isn't evidence. There are no facts, numbers or reasons anywhere on it.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask what the arm makes you FEEL, not what it proves.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Ethos: a famous expert promises the job is safe" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Look for an expert, a title or a promise. The woman isn't famous, and the poster makes no promise about safety.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which door is about feelings, like pride?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q0b.</strong> Why that door? Point to one detail in the picture and the feeling it creates.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The poster uses ___ because the detail ___ makes the viewer feel ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q0b. Why that door? Point to one detail in the picture and the feeling it creates." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick and one "why" sentence, from memory.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="The ad that never ran">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; The ad that never ran</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; The ad that never ran</h2>
+
+      <p>Read the ad below. It's one of the most famous ads in history. Then answer Q1 out loud first, and type it.</p>
+
+      <figure class="dia">
+<div style="max-width:26rem;margin:1rem auto;padding:1.1rem 1.3rem;border:3px double var(--ink);background:var(--card);font-family:Georgia,serif;text-align:center;line-height:1.6">
+<div style="font-size:1.7rem;font-weight:bold;letter-spacing:.12em">MEN WANTED</div>
+<div style="font-size:1.02rem">for hazardous journey. Small wages, bitter cold, long months of complete darkness, constant danger, safe return doubtful. Honour and recognition in case of success.</div>
+<div style="margin-top:.5rem;font-style:italic">Ernest Shackleton</div>
+</div>
+      <figcaption>The famous version. Shackleton led an expedition to cross Antarctica in 1914.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> Would you answer this ad? Yes or no, and the one word in it that decided it for you.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I would / wouldn't, because of the word ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q1. Would you answer this ad? Yes or no, and the one word in it that decided it for you." placeholder="Type here…"></div>
+
+      <p>The twist: <strong>nobody has ever found this ad.</strong> Historians have searched the newspapers for years. It first shows up in books from the <strong>1940s</strong>, almost 30 years after the voyage, and a 1949 book about advertising made it famous.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 150" width="100%" style="max-width:40rem;display:block;margin:1rem auto" role="img" aria-label="A timeline. 1914: Shackleton sails, and World War One begins the same week. 1919: his book South comes out. 1939 to 1945: World War Two. The 1940s: the Men Wanted ad first appears in books. 1949: a book calls it one of the greatest ads ever.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <line x1="30" y1="70" x2="610" y2="70" stroke="var(--accent)" stroke-width="4"/>
+    <circle cx="60" cy="70" r="9" fill="var(--accent)"/>
+    <text x="60" y="45" font-size="13" font-weight="bold" fill="var(--ink)">1914</text>
+    <text x="60" y="98" font-size="11" fill="var(--soft)">sails as</text>
+    <text x="60" y="113" font-size="11" fill="var(--soft)">WWI begins</text>
+    <circle cx="170" cy="70" r="9" fill="var(--accent)"/>
+    <text x="170" y="45" font-size="13" font-weight="bold" fill="var(--ink)">1919</text>
+    <text x="170" y="98" font-size="11" fill="var(--soft)">his book</text>
+    <text x="170" y="113" font-size="11" fill="var(--soft)">South</text>
+    <rect x="370" y="58" width="130" height="24" rx="6" fill="var(--alert)" opacity="0.85"/>
+    <text x="435" y="75" font-size="12" font-weight="bold" fill="var(--on-alert)">WWII 1939–45</text>
+    <text x="435" y="45" font-size="13" font-weight="bold" fill="var(--ink)">1940s</text>
+    <text x="435" y="105" font-size="11" fill="var(--soft)">📰 the ad first</text>
+    <text x="435" y="120" font-size="11" fill="var(--soft)">appears in books</text>
+    <circle cx="560" cy="70" r="9" fill="var(--accent)"/>
+    <text x="560" y="45" font-size="13" font-weight="bold" fill="var(--ink)">1949</text>
+    <text x="560" y="98" font-size="11" fill="var(--soft)">"one of the</text>
+    <text x="560" y="113" font-size="11" fill="var(--soft)">greatest ads"</text>
+  </g>
+</svg>
+      <figcaption>The ad appears when the world is at war for the second time.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> Why might readers in the 1940s have loved this ad, true or not?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. Why might readers in the 1940s have loved this ad, true or not?" data-right="10d1ddq">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Their countries were at war again and asking young people to risk their lives for honour, so a story about volunteers who signed up for danger felt like a model">Their countries were at war again and asking young people to risk their lives for honour, so a story about volunteers who signed up for danger felt like a model</option>
+          <option value="Shackleton printed it in his own book South, so everyone had already read it">Shackleton printed it in his own book South, so everyone had already read it</option>
+          <option value="A 1949 book about advertising called it one of the greatest ads ever written">A 1949 book about advertising called it one of the greatest ads ever written</option>
+          <option value="Polar travel was becoming popular, so people liked reading about job offers in Antarctica">Polar travel was becoming popular, so people liked reading about job offers in Antarctica</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q2. Why might readers in the 1940s have loved this ad, true or not? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Shackleton printed it in his own book South, so everyone had already read it" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good guess that it came from somewhere, but his book never mentions an ad. He only says nearly 5,000 people applied.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at what else is on the timeline in the 1940s.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="A 1949 book about advertising called it one of the greatest ads ever written" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>True, that's how it spread. But it doesn't explain WHY readers loved it so much.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What were people in the 1940s being asked to do?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Polar travel was becoming popular, so people liked reading about job offers in Antarctica" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Nobody reading it was planning to go to Antarctica. The ad mattered for what it said about people, not jobs.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which word on the timeline is in red?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q3.</strong> Explain your pick: how did the <strong>context</strong> of the 1940s shape why people wanted this story to be true? Two sentences.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In the 1940s people were ___, so a story about ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Explain your pick: how did the context of the 1940s shape why people wanted this story to be true? Two sentences." data-name="myth" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A gut reaction, one pick, then two sentences on why 1940s readers loved this ad.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="&quot;Proceed&quot;">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; "Proceed"</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; "Proceed"</h2>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">⚓</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> August 1914. Shackleton's ship, the <i>Endurance</i>, is leaving England to cross Antarctica on foot. That same week, Britain goes to war with Germany.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">✍️</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>When he wrote it:</b> the book <i>South</i> came out in 1919, after five years of war that killed millions, including men from his own crew.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">👥</td><td style="padding:.5rem"><b>His readers:</b> British families who had just lived through the war. Some people had said he ran off to the ice while others went to fight.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"I immediately went on board and mustered all hands and told them that I proposed to send a telegram to the Admiralty offering the ships, stores, and, if they agreed, our own services to the country in the event of war breaking out. All hands immediately agreed… Within an hour I received a laconic wire from the Admiralty saying 'Proceed.'"<br><span style="font-family:Verdana,sans-serif;font-size:.8rem;color:var(--soft)">Ernest Shackleton, <i>South</i> (1919), Preface. <b>mustered all hands</b> = called the whole crew together · <b>the Admiralty</b> = the head of Britain's navy · <b>laconic wire</b> = a very short telegram</span></blockquote>
+
+      <p>Later in the same preface he admits: "there was a certain amount of criticism of the Expedition having left the country."</p>
+
+      <p class="q"><strong>Q4.</strong> Why does Shackleton open his adventure book by telling readers he offered his ship and men to the navy?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. Why does Shackleton open his adventure book by telling readers he offered his ship and men to the navy?" data-right="1ijtihe">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Some people had criticised him for sailing away as the war began, so he shows he offered to fight first and was ordered to go">Some people had criticised him for sailing away as the war began, so he shows he offered to fight first and was ordered to go</option>
+          <option value="To prove the expedition was really a secret military mission">To prove the expedition was really a secret military mission</option>
+          <option value="To show that the government paid for the expedition">To show that the government paid for the expedition</option>
+          <option value="Because the King had just handed him a flag to carry">Because the King had just handed him a flag to carry</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. Why does Shackleton open his adventure book by telling readers he offered his ship and men to the navy? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="To prove the expedition was really a secret military mission" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Proceed" means "go on with your plan", not "go on a secret mission". The navy simply told them to carry on exploring.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Read the sentence just below the excerpt.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="To show that the government paid for the expedition" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The government did give some money (he says so elsewhere), but this paragraph is about offering to fight, not about money.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Who might have been angry that he left in August 1914?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Because the King had just handed him a flag to carry" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That really happened the next day, and he's proud of it. But it doesn't explain why he tells this story first.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What did some people say about him leaving?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> So who was Shackleton writing for in 1919, and how does that <strong>shape the way he tells</strong> his story?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In 1919 his readers had just ___, so Shackleton tells his story as ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. So who was Shackleton writing for in 1919, and how does that shape the way he tells his story?" data-name="proceed" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick, then who Shackleton was writing for in 1919 and how that shaped his story.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="The boat and the wave">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; The boat and the wave</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; The boat and the wave</h2>
+
+      <p>The <em>Endurance</em> was crushed by the ice and sank. The 28 men dragged their lifeboats to tiny <strong>Elephant Island</strong>. Nobody would ever look for them there. So in April 1916, Shackleton and five men sailed the lifeboat <em>James Caird</em> about <strong>800 miles</strong> to the whaling station on <strong>South Georgia</strong> to get help.</p>
+
+      <figure class="dia">
+<div class="ll-globe" data-from="-61.1,-55.2,Elephant Island" data-to="-54.15,-37.3,South Georgia" data-label="The James Caird: about 800 miles, 16 days, April–May 1916"></div><script src="../../assets/globe.js"></script>
+      <figcaption>The Southern Ocean: the stormiest water on Earth.</figcaption>
+      </figure>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/LaunchingTheJamesCaird2.jpg?width=760"
+             alt="Black-and-white photograph by Frank Hurley: men on a rocky Elephant Island beach pushing the small lifeboat James Caird into the surf.">
+        <figcaption>Launching the <em>James Caird</em> from Elephant Island, April 24, 1916. Photo by Frank Hurley, the expedition's photographer. <a href="https://commons.wikimedia.org/wiki/File:LaunchingTheJamesCaird2.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">"At midnight I was at the tiller and suddenly noticed a line of clear sky between the south and south-west. I called to the other men that the sky was clearing, and then a moment later I realized that what I had seen was not a rift in the clouds but the white crest of an enormous wave… I shouted, 'For God's sake, hold on! It's got us!' … We felt our boat lifted and flung forward like a cork in breaking surf. We were in a seething chaos of tortured water; but somehow the boat lived through it, half-full of water… We baled with the energy of men fighting for life, flinging the water over the sides with every receptacle that came to our hands."<br><span style="font-family:Verdana,sans-serif;font-size:.8rem;color:var(--soft)"><i>South</i>, Chapter IX. <b>tiller</b> = the handle that steers · <b>baled</b> = scooped water out · <b>receptacle</b> = container</span></blockquote>
+
+      <p class="q"><strong>Q6.</strong> Which theme does this passage build most strongly?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q6. Which theme does this passage build most strongly?" data-right="1tupett">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Endurance: keep going and keep working together when it seems hopeless">Endurance: keep going and keep working together when it seems hopeless</option>
+          <option value="Luck matters more than skill at sea">Luck matters more than skill at sea</option>
+          <option value="Nature is beautiful even when it&#x27;s dangerous">Nature is beautiful even when it&#x27;s dangerous</option>
+          <option value="Fear makes people selfish">Fear makes people selfish</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q6. Which theme does this passage build most strongly? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Luck matters more than skill at sea" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good catch: "somehow the boat lived" does sound like luck. But look at what the men DO right after: nobody waits for luck.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which words describe what the men did once the wave hit?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Nature is beautiful even when it&#x27;s dangerous" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The "line of clear sky" is beautiful for a second, but the passage quickly becomes about survival, not beauty.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What does the passage spend most of its words on?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Fear makes people selfish" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>The opposite happens here: every man works for the whole boat.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Who does each man bale the water out for?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q7.</strong> Explain your pick: what does this passage say about <strong>how to face disaster</strong>, and why would a reader in <strong>1919</strong>, just out of the war, want to read it told this way? Use one detail.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The passage shows that ___. A reader in 1919 would value this because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Explain your pick: what does this passage say about how to face disaster, and why would a reader in 1919, just out of the war, want to read it told this way? Use one detail." data-name="wave" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Discuss with Sean. Shackleton also writes that Tom Crean "always sang while he was steering", and that nobody could work out the song. Why put a man singing into a story about almost dying? What does it tell readers about how to face something terrible?</p>
+      </div>
+
+      <p class="q"><strong>Q8.</strong> Discussed out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q8. Discussed out loud." data-said placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A theme picked and explained for a 1919 reader, plus Crean discussed out loud.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Who won the war?">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Who won the war?</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Who won the war?</h2>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">🏔️</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The moment:</b> May 20, 1916. After the boat journey, Shackleton and two men cross the frozen, never-mapped mountains of South Georgia on foot for 36 hours and stagger into a whaling station.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">📰</td><td style="padding:.5rem"><b>What they don't know:</b> they have had no news for about a year and a half. In 1914 people said the war would be over in a few months.</td></tr>
+</table>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.06rem;line-height:1.75">Mr. Sorlle came out to the door and said, "Well?"<br>"Don't you know me?" I said.<br>"I know your voice," he replied doubtfully. "You're the mate of the <i>Daisy</i>."<br>"My name is Shackleton," I said. Immediately he put out his hand and said, "Come in. Come in."<br>"Tell me, when was the war over?" I asked.<br>"The war is not over," he answered. "Millions are being killed. Europe is mad. The world is mad."<br><span style="font-family:Verdana,sans-serif;font-size:.8rem;color:var(--soft)"><i>South</i>, Chapter X. Mr. Sorlle was the manager of the Stromness whaling station.</span></blockquote>
+
+      <p>And this is the first page of the book, the dedication:</p>
+
+      <figure class="dia">
+<div style="max-width:22rem;margin:1rem auto;padding:1rem;text-align:center;font-family:Georgia,serif;letter-spacing:.06em;line-height:1.8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">TO<br>MY COMRADES<br>WHO FELL IN THE WHITE WARFARE<br>OF THE SOUTH AND ON THE<br>RED FIELDS OF FRANCE<br>AND FLANDERS</div>
+      <figcaption>"White warfare" = the fight against the ice. "Red fields of France and Flanders" = the battlefields of World War I. Some of his own crew died there after coming home.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q9.</strong> Close the case: how did World War I shape the <strong>theme</strong> and the <strong>perspective</strong> of <em>South</em>? One paragraph: the context, one theme said as a sentence, one detail from today, and how the war shaped it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Close the case: how did World War I shape the theme and the perspective of South? One paragraph: the context, one theme said as a sentence, one detail from today, and how the war shaped it." data-name="verdict" data-cap="150" data-capmax="220" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>South was shaped by the war that surrounded it. Shackleton sailed the same week the war began, and at Stromness in 1916 he learned that "the war is not over." By 1919 his readers had lost sons and friends in France, and some had criticised him for leaving. So he tells his survival story in the language of war: it is "the White Warfare of the South," and the book is dedicated to comrades who died on the ice and in France. The themes he chooses, endurance, loyalty and cheerful self-sacrifice, are the same values a grieving country wanted to believe its soldiers had shown. The war didn't just happen around this book; it decided what the book is about.</p></div>
+      </div>
+
+      <p class="q"><strong>Q10.</strong> Compare yours with the model. Name one move the model makes that you could use, or one thing yours does better.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="verdict"><p class="lab">Your verdict</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The model ___, and mine ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Compare yours with the model. Name one move the model makes that you could use, or one thing yours does better." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph (100–150 words) on how the war shaped South's theme and perspective, then compared with the model.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Pick your novel + context card">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Pick your novel + context card</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Pick your novel + context card</h2>
+
+      <p>Pick the novel you'll read this year. Then make a <strong>context card</strong> for it, like the cards in today's lesson.</p>
+
+      <p class="q"><strong>Q11.</strong> Which novel did you pick?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My novel is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q11. Which novel did you pick?" data-name="novel" placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q12.</strong> Context card: 3 facts about <strong>when and where</strong> your novel is set or was written (what was happening then?), then one theme you predict those facts will shape.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Fact 1: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Context card: 3 facts about when and where your novel is set or was written (what was happening then?), then one theme you predict those facts will shape." data-seed="novel" data-cap="150" data-capmax="200" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Your novel named, then a context card: 3 facts about its time and place, and one theme you predict those facts will shape.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Context shapes theme and perspective &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Context</td><td>The world around a text: when and where it was written, what had just happened, what people believed or feared.</td></tr>
+      <tr><td class="h">Theme</td><td>The big idea a text keeps coming back to, said as a sentence: "Endurance means…", not just "endurance".</td></tr>
+      <tr><td class="h">Perspective</td><td>Whose eyes the story is told through, who it's told to, and what the teller wants them to think.</td></tr>
+      <tr><td class="h">Understatement</td><td>Saying less than the truth on purpose ("somehow the boat lived through it"). It can make danger sound calm, and the calm makes it braver.</td></tr>
+      <tr><td class="h">The Heroic Age</td><td>About 1897–1922, when explorers raced to the poles for their countries. Newspapers turned them into national heroes.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The question every time:</strong> why would THESE readers, at THAT moment, care about THIS story, told THIS way?</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">You can say any answer out loud first.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 9A · Lesson 5";
+const LESSON_ID = "ENG9AH-L05";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how historical and cultural context shapes a text's themes.",
+  "O2": "Analyze how context shapes a text's perspective (who tells it, to whom, and why)."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:4 },
+  { label:"Warm-up + the ad that never ran", mins:12, part:"intro" },
+  { label:"\"Proceed\" and the wave", mins:16, part:"guided" },
+  { label:"Who won the war?", mins:13, part:"mastery" },
+  { label:"Pick your novel + context card", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "A famous ad, a famous story. Who wanted it to be true, and why?", sheet: true, outcomes: ["O1", "O2"] },
+  guided: { title: "Guided Practice", sub: "Six men, a 22-foot boat, 800 miles of the worst ocean on Earth, and a war they knew nothing about.", sheet: true, outcomes: ["O1", "O2"] },
+  mastery: { title: "Independent Mastery", sub: "Close the case. How did the war shape what South is about?", sheet: true, outcomes: ["O1", "O2"] },
+  homework: { title: "Homework", sub: "Pick your novel, then find out what world it came from.", sheet: false, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Pulled back from memory. That is how it sticks."},
+  i1:{star:"★",msg:"You just did what historians do: asked who wanted the story to be true."},
+  g1:{star:"★",msg:"You caught a writer defending himself. That's reading for perspective."},
+  g2:{star:"★",msg:"You found the theme hiding in how he tells it, not just what happens."},
+  m1:{star:"★",msg:"You closed the case on your own: the war is all through this book."},
+  h1:{star:"★",msg:"Your novel is picked, and you already know what world it came from."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/caird-wave.svg", "alt": "A storybook picture at dusk: a small patched sailing boat with six tiny figures tilting on a dark sea, while an enormous teal wave with a white crest curls over it, a pale line of clear sky behind and snowy mountains far off on the left"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "case";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA6-L14 · Hook It Up</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">LA6-L14</p>
+  <h1 id="pagetitle">Language Arts 6 · Lesson 14</h1>
+  <p class="sub" id="pagesub">Hook It Up.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick check from earlier lessons. No looking back.</p>
+
+      <p class="q">W1. "At the market, my aunt chose three ripe mangoes for our dessert." What's the <strong>direct object</strong>: the whole thing the verb carries?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="W1. &quot;At the market, my aunt chose three ripe mangoes for our dessert.&quot; What&#x27;s the direct object: the whole thing the verb carries?" data-right="3g35g9">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="three ripe mangoes">three ripe mangoes</option>
+          <option value="mangoes">mangoes</option>
+          <option value="the market">the market</option>
+          <option value="our dessert">our dessert</option>
+        </select></div>
+      <div class="worked" data-for="mangoes" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Right noun! But a direct object is the whole thing: ask "chose WHAT?" and take every word of the answer.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Underline from the first word to the last.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="the market" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"At the market" tells WHERE. Ask "chose WHAT?", not "where?".</p>
+        <p class="worked-hint"><strong>Hint:</strong> What did she actually pick up?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="our dessert" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"For our dessert" tells what the mangoes are FOR. It comes after "for", not straight after the verb.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Ask: chose what?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q">W2. "We packed ___ bags the night before the trip."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="W2. &quot;We packed ___ bags the night before the trip.&quot;" data-right="375ood">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="our">our</option>
+          <option value="are">are</option>
+        </select></div>
+      <div class="worked" data-for="are" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Try the swap test: "We packed IS bags"? That doesn't work, so it isn't the verb.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which word means "belongs to us"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One direct object found, one our/are pick made.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Run-on hunt">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Run-on hunt</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Run-on hunt</h2>
+
+      <p>One sentence below is a run-on. The others are fine. Read them out loud and clap at every <strong>owner + verb</strong>.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.9">
+<p style="margin:0"><b>(1)</b> My uncle took us to a basketball game on Saturday. <b>(2)</b> After the game, we wanted to see the players. <b>(3)</b> The bus was late we missed the start. <b>(4)</b> We still had the best seats in our section.</p>
+</div>
+      <figcaption>Four sentences. Exactly one is a run-on. Find it by ear first.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> Copy the run-on and fix it <strong>two different ways</strong>.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The run-on is sentence ___. Fix 1: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Copy the run-on and fix it two different ways." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The run-on found and fixed two different ways, and the clean sentences left alone.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Meet the joiners">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Meet the joiners</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Meet the joiners</h2>
+
+      <p>Every full sentence is a <strong>train car</strong> with its own owner + verb. Joiners are the <strong>couplings</strong> that hook cars together.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 660 330" width="100%" style="max-width:42rem;display:block;margin:1rem auto" role="img" aria-label="Three train diagrams. One: two full cars joined by a FANBOYS coupling with a comma, labelled coordinating, equals. Two: a full car pulling a small hitched trailer labelled because, which can't move on its own, labelled subordinating, leans on the other. Three: one car with a matching pair of couplings, either at the front and or in the middle, labelled correlative, comes in pairs.">
+  <g font-family="Verdana,sans-serif" font-size="13">
+    <text x="10" y="22" font-weight="bold" fill="var(--ink)">🔗 Coordinating (FANBOYS): two equal cars</text>
+    <rect x="20" y="34" width="230" height="56" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="135" y="67" text-anchor="middle" fill="var(--ink)">The museum was closed</text>
+    <rect x="250" y="54" width="70" height="16" rx="6" fill="var(--soft)"/>
+    <text x="285" y="48" text-anchor="middle" font-weight="bold" fill="var(--ink)">, so</text>
+    <rect x="320" y="34" width="250" height="56" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="445" y="67" text-anchor="middle" fill="var(--ink)">we went to the park.</text>
+    <text x="10" y="128" font-weight="bold" fill="var(--ink)">🪝 Subordinating: one car leans on the other</text>
+    <rect x="20" y="140" width="250" height="56" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="145" y="173" text-anchor="middle" fill="var(--ink)">We ate at the gate</text>
+    <path d="M270 168 L310 168" stroke="var(--soft)" stroke-width="5"/>
+    <rect x="310" y="146" width="260" height="44" rx="10" fill="var(--card)" stroke="var(--alert)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="440" y="173" text-anchor="middle" fill="var(--ink)">because the flight was late.</text>
+    <text x="440" y="212" text-anchor="middle" font-size="11" fill="var(--soft)">⚠️ alone, this car can't move: a fragment</text>
+    <text x="10" y="250" font-weight="bold" fill="var(--ink)">🎀 Correlative: a matching pair</text>
+    <rect x="20" y="262" width="550" height="56" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="295" y="295" text-anchor="middle" fill="var(--ink)">We can take <tspan font-weight="bold">either</tspan> the bus <tspan font-weight="bold">or</tspan> the train.</text>
+  </g>
+</svg>
+      <figcaption>Equal cars, a hitched trailer, and a matching pair. Same job (joining), three different ways.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q2.</strong> "I wanted pizza, <strong>but</strong> my sister wanted tacos. We ordered both <strong>because</strong> we were starving. <strong>Neither</strong> my mom <strong>nor</strong> my dad complained." Label each bold joiner: coordinating, subordinating or correlative.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; but = ___, because = ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. &quot;I wanted pizza, but my sister wanted tacos. We ordered both because we were starving. Neither my mom nor my dad complained.&quot; Label each bold joiner: coordinating, subordinating or correlative." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q3.</strong> Which one is <strong>not</strong> a complete sentence?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q3. Which one is not a complete sentence?" data-right="8y5ulx">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Because the flight was late.">Because the flight was late.</option>
+          <option value="The flight was late, so we ate at the gate.">The flight was late, so we ate at the gate.</option>
+          <option value="We ate at the gate because the flight was late.">We ate at the gate because the flight was late.</option>
+          <option value="When the flight landed, we cheered.">When the flight landed, we cheered.</option>
+        </select></div>
+      <div class="worked" data-for="The flight was late, so we ate at the gate." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Two full cars joined by ", so": that's a complete sentence.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look for the car that's hitched to nothing.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="We ate at the gate because the flight was late." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Because the flight was late" is hitched to a full sentence here, so it's fine.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which option has a "because" part with nothing to lean on?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="When the flight landed, we cheered." hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"When the flight landed" leans on "we cheered", a full sentence. Comma and all, it's complete.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the one that stops before the full sentence arrives.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three joiners labelled with their kind, and the fragment caught.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Hook up the cars">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Hook up the cars</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Hook up the cars</h2>
+
+      <p>Each sentence has a joiner in <strong>bold</strong>. Which kind is it? They're mixed up on purpose.</p>
+
+      <p class="q"><strong>Q4.</strong> "For the trip, you can pack <strong>either</strong> your blue jacket <strong>or</strong> your raincoat."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. &quot;For the trip, you can pack either your blue jacket or your raincoat.&quot;" data-right="1osha7j">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="coordinating (FANBOYS)">coordinating (FANBOYS)</option>
+          <option value="subordinating">subordinating</option>
+          <option value="correlative">correlative</option>
+        </select></div>
+      <div class="worked" data-for="coordinating (FANBOYS)" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Or" really is a FANBOYS word, nice spotting. But here it has a partner earlier in the sentence.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look back: what word comes before "your blue jacket"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="subordinating" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Nothing here leans on another part, and neither word is on the subordinating list.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Do the two bold words work as a pair?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> "<strong>Although</strong> the soup was really hot, my brother finished it in one minute."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q5. &quot;Although the soup was really hot, my brother finished it in one minute.&quot;" data-right="qxed1m">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="coordinating (FANBOYS)">coordinating (FANBOYS)</option>
+          <option value="subordinating">subordinating</option>
+          <option value="correlative">correlative</option>
+        </select></div>
+      <div class="worked" data-for="coordinating (FANBOYS)" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"Although" isn't one of the seven FANBOYS (for, and, nor, but, or, yet, so).</p>
+        <p class="worked-hint"><strong>Hint:</strong> Try the stand-alone test on "Although the soup was really hot."</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="correlative" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>It doesn't have a partner word later on.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Can "Although the soup was really hot." stand by itself?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> "The science museum was closed for repairs, <strong>so</strong> we went to the aquarium instead."</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q6. &quot;The science museum was closed for repairs, so we went to the aquarium instead.&quot;" data-right="z73q5p">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="coordinating (FANBOYS)">coordinating (FANBOYS)</option>
+          <option value="subordinating">subordinating</option>
+          <option value="correlative">correlative</option>
+        </select></div>
+      <div class="worked" data-for="subordinating" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good thinking about cause and effect: "so" does show a result. But both sides are full sentences that could stand alone.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Check the FANBOYS list.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="correlative" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"So" is working alone here, with no partner.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Count the bold words.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p>Now the <strong>comma rule</strong>. A subordinating part can go <strong>first</strong> (comma after it) or in the <strong>middle</strong> (usually no comma).</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.95rem">
+<tr><td style="padding:.55rem;border-bottom:1px solid var(--line);width:5.5rem"><b>First</b></td><td style="padding:.55rem;border-bottom:1px solid var(--line)"><b>When</b> the whistle blew<b style="color:var(--alert)">,</b> the players ran onto the field.</td></tr>
+<tr><td style="padding:.55rem"><b>Middle</b></td><td style="padding:.55rem">The players ran onto the field <b>when</b> the whistle blew.</td></tr>
+</table>
+      <figcaption>Same sentence, two orders. Only the first needs the comma.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q7.</strong> Join these with <strong>when</strong>, both ways: "The crowd went quiet. The singer walked on stage." Put the comma where it belongs.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; First: When ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Join these with when, both ways: &quot;The crowd went quiet. The singer walked on stage.&quot; Put the comma where it belongs." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Four joiners sorted, then one pair joined both ways with the comma right.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Travel day">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Travel day</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Travel day</h2>
+
+      <p>Here's a travel story. It has <strong>two run-ons</strong>, and the rest is choppy: lots of short sentences that should be hooked together.</p>
+
+      <figure class="dia">
+<div style="border:2px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;background:var(--card);font-family:Georgia,serif;line-height:1.85">
+<p style="margin:0 0 .4rem;font-family:Verdana,sans-serif;font-size:.8rem;letter-spacing:.08em;color:var(--soft)">CHOPPY DRAFT · TRAVEL DAY</p>
+<p style="margin:0"><b>(1)</b> Our flight was at six in the morning. <b>(2)</b> My mom woke us up at three we were so sleepy. <b>(3)</b> My brother forgot his headphones. <b>(4)</b> He had to run back inside. <b>(5)</b> We got to the airport. <b>(6)</b> The line was really long. <b>(7)</b> We could eat breakfast at the gate. We could eat it on the plane. <b>(8)</b> The plane took off the sun was coming up.</p>
+</div>
+      <figcaption>Two run-ons hidden in here, plus pairs that want hooking together.</figcaption>
+      </figure>
+
+      <p><strong>Stage 1:</strong> find and fix both run-ons. <strong>Stage 2:</strong> hook up the pairs: 3 + 4, 5 + 6, and the two sentences in 7. Use <strong>at least one of each kind</strong> of joiner across the whole story.</p>
+
+      <p class="q"><strong>Q8.</strong> Rewrite the whole travel story with your joiners.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Rewrite the whole travel story with your joiners." data-name="travel" data-cap="110" data-capmax="150" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Our flight was at six in the morning. My mom woke us up at three, and we were so sleepy. My brother forgot his headphones, so he had to run back inside. When we got to the airport, the line was really long. We could eat breakfast either at the gate or on the plane. As the plane took off, the sun was coming up.</p></div>
+      </div>
+
+      <p class="q"><strong>Q9.</strong> Label your three joiners: write each one and its kind.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="travel"><p class="lab">Q8.</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Coordinating: ___. Subordinating: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Label your three joiners: write each one and its kind." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The whole paragraph rewritten: both run-ons fixed, at least one joiner of each kind, commas right; then your three joiners labelled.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Your Tuesday piece">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your Tuesday piece</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your Tuesday piece</h2>
+
+      <p>Pick <strong>one</strong> topic. Write <strong>150–180 words</strong> and use <strong>at least one joiner of each kind</strong>.</p>
+
+      <ul>
+        <li><strong>A. Tour guide:</strong> a visitor is coming to your city for one day. Plan their day, from breakfast to bedtime.</li>
+        <li><strong>B. Plans changed:</strong> a trip or day out where something went wrong. What happened, and how did it turn out?</li>
+      </ul>
+
+      <p class="q"><strong>Q10.</strong> Your piece: 150–180 words, with all three kinds of joiner.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Topic ___: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Your piece: 150–180 words, with all three kinds of joiner." data-cap="180" data-capmax="230" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q11.</strong> Before you hand it in: read it out loud and clap at every owner + verb. Then list your three joiners.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Clap check done: ___. My joiners: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Before you hand it in: read it out loud and clap at every owner + verb. Then list your three joiners." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>150–180 words on one of the two topics, with at least one joiner of each kind; then the clap check and your joiners listed.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Three kinds of joiner &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">🔗 Coordinating (FANBOYS)</td><td><strong>for, and, nor, but, or, yet, so</strong>. Joins two full sentences as equals. Put a comma before it: <em>The museum was closed<strong>, so</strong> we went to the park.</em></td></tr>
+      <tr><td class="h">🪝 Subordinating</td><td><strong>because, when, although, if, since, after, before, until, while, whenever</strong>. Makes one part lean on the other: <em>We cheered <strong>when</strong> we landed.</em></td></tr>
+      <tr><td class="h">🎀 Correlative</td><td>Joiners that come in <strong>pairs</strong>: <strong>either…or, neither…nor, both…and, not only…but also, whether…or</strong>. <em>We can take <strong>either</strong> the bus <strong>or</strong> the train.</em></td></tr>
+      <tr><td class="h">⚠️ The fragment trap</td><td>A subordinating part can't stand alone. <em>Because the flight was late.</em> ✗ It needs a full sentence: <em>Because the flight was late, we ate at the gate.</em> ✓</td></tr>
+      <tr><td class="h">✏️ Comma rule</td><td>Subordinating part <strong>first</strong> → comma: <em>When it rained, we went inside.</em> In the <strong>middle</strong> → usually no comma: <em>We went inside when it rained.</em></td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Two owners in one sentence need a period, or a comma + FANBOYS, or a subordinating joiner. A comma alone is a pause, not glue.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Language Arts 6 · Lesson 14";
+const LESSON_ID = "LA6-L14";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "N1": "Find a run-on in a paragraph I didn't write, and fix it with a joiner.",
+  "N2": "Identify and classify coordinating, subordinating and correlative conjunctions.",
+  "N3": "Use all three kinds of joiner in my own writing, with the right commas."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:3 },
+  { label:"Warm-up, run-on hunt, meet the joiners", mins:16, part:"intro" },
+  { label:"Hook up the cars", mins:12, part:"guided" },
+  { label:"Travel day", mins:14, part:"mastery" },
+  { label:"Start your Tuesday piece", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Find the run-on, then meet the three kinds of joiner that fix it.", sheet: true, outcomes: ["N1", "N2"] },
+  guided: { title: "Guided Practice", sub: "Mixed sentences, no labels. Which kind of joiner is each one?", sheet: true, outcomes: ["N2", "N3"] },
+  mastery: { title: "Independent Mastery", sub: "One choppy travel story, hooked up into something that flows.", sheet: true, outcomes: ["N1", "N3"] },
+  homework: { title: "Homework", sub: "Your Tuesday piece, with all three joiners. Due Thursday.", sheet: true, outcomes: ["N1", "N3"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Two quick ones from memory. Still yours."},
+  i1:{star:"★",msg:"You found it with your ears, no help. That's the editor's eye getting sharper."},
+  i2:{star:"★",msg:"Three kinds of joiner, and you can already tell them apart."},
+  g1:{star:"★",msg:"Mixed and unlabelled, and you sorted them. That's the harder kind of practice."},
+  m1:{star:"★",msg:"A choppy story is now a smooth one, and every joiner is doing a real job."},
+  h1:{star:"★",msg:"A real piece of writing, with every kind of joiner, checked by your own ears."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/joiner-train.svg", "alt": "A storybook picture of a bright toy-like train crossing a stone bridge over a river valley at sunset: a red engine and four coloured cars, each joined by a chunky silver coupling, with hills, a few trees and puffs of steam"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "workshop";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
