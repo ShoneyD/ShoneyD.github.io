@@ -166,11 +166,15 @@
   function valueOf(nm) {
     var el = document.querySelector('[data-name="' + nm + '"]');
     if (!el) return '';
-    var v = String(el.value).trim();
+    /* the student's own words only: a box still holding just its starter
+       has nothing to echo or seed yet (2 Dec 2026 starter rule) */
+    var v = own(el);
     if (v) return v;
     var stage = el.closest('section.stage');
     var showing = stage && !stage.hidden;
-    return showing ? '' : savedValue(el.getAttribute('data-q') || '').trim();
+    if (showing) return '';
+    var saved = savedValue(el.getAttribute('data-q') || '').trim();
+    return saved === String(el.defaultValue || '').trim() ? '' : saved;
   }
 
   /* -------------------------------------------------------------- echo */

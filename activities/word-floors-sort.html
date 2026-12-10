@@ -683,6 +683,7 @@ function say(id, kind, head, body){
 }
 
 /* ================= engine ================= */
+['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => { window.__llUserAt = Date.now(); }, { capture:true, passive:true }));
 const LL = {
   extra:{}, summary:{}, done:new Set(),
 
@@ -734,7 +735,8 @@ const LL = {
     const nextId = ORDER.find(x => !LL.done.has(x));
     const t = document.getElementById(nextId || 'turnin');
     t.classList.add('active');
-    setTimeout(() => t.scrollIntoView({behavior:'smooth', block:'center'}), 120);
+    /* never scroll Canvas on load or restore: only right after the student's own click or key (2 Dec 2026 rule) */
+    if (Date.now() - (window.__llUserAt || 0) < 6000) setTimeout(() => t.scrollIntoView({behavior:'smooth', block:'center'}), 120);
   },
 
   toggle(id){ document.getElementById(id).classList.toggle('open'); },
