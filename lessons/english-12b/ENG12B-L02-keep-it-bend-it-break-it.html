@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG12B-L02 · Keep It, Bend It, Break It</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG12B-L02</p>
+  <h1 id="pagetitle">English 12B · Lesson 2</h1>
+  <p class="sub" id="pagesub">Keep It, Bend It, Break It.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on: sound as a weapon">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on: sound as a weapon</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on: sound as a weapon</h2>
+
+      <p>Last lesson, Wilfred Owen's soldiers were <strong>“Knock-kneed, coughing like hags”</strong> as they <strong>“cursed through sludge.”</strong></p>
+
+      <p class="q"><strong>Q0.</strong> Which sound device is in those hard k and g sounds, and what do they make the walk feel like?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q0. Which sound device is in those hard k and g sounds, and what do they make the walk feel like?" rows="3">It&#x27;s ___, and it makes the walk feel ___ because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; It's ___, and it makes the walk feel ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The device named, and what the sounds did to the walk.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Rules for poems">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Rules for poems</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Rules for poems</h2>
+
+      <p>Every kind of poem comes with <strong>rules</strong>: how many lines, whether it rhymes, what beat it keeps. A poet can <strong>keep</strong> the rules, <strong>bend</strong> them, or <strong>break</strong> them, just like people do with the rules of the world around them.</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;max-width:680px;margin:0 auto;text-align:center">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.7rem"><div style="font-size:1.8rem">📜</div><strong>KEEP</strong><div style="color:var(--soft);font-size:.92rem">Sonnet: 14 lines, rhyme pattern, steady beat, a turn</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.7rem"><div style="font-size:1.8rem">🧱</div><strong>BEND</strong><div style="color:var(--soft);font-size:.92rem">Blank verse: steady beat, but no rhyme</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:12px;background:var(--card);padding:.7rem"><div style="font-size:1.8rem">🌾</div><strong>BREAK</strong><div style="color:var(--soft);font-size:.92rem">Free verse: no beat, no rhyme, any line length</div></div>
+</div>
+      <figcaption>Three poets today, one for each column. Your job is to work out <strong>why</strong> each one chose the rules he did.</figcaption>
+      </figure>
+
+      <p>Here's the claim on file for today's case. Read it and make your first call. There's no wrong answer yet.</p>
+
+<div style="max-width:560px;margin:0 auto;border:2px dashed var(--line);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;text-align:center">
+  <div style="font-size:.8rem;letter-spacing:.12em;color:var(--soft)">CASE FILE · THE CLAIM</div>
+  <div style="font-size:1.15rem;margin-top:.3rem"><strong>“A poem's shape is just packaging.</strong> Pour the same words into any shape and you get the same poem.”</div>
+</div>
+
+      <p class="q"><strong>Q1.</strong> Your first call: do you agree with the claim? Why?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. Your first call: do you agree with the claim? Why?" data-name="firstcall" rows="3">Right now I think the claim is ___ because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Right now I think the claim is ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence: agree or disagree with the claim, and why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Break it: the Mad Farmer">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Break it: the Mad Farmer</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Break it: the Mad Farmer</h2>
+
+      <p><strong>Wendell Berry</strong> has farmed the same hillside in Kentucky since the 1960s. In this poem he speaks as the <strong>Mad Farmer</strong>: a man everyone thinks is crazy because he won't live the way he's told to.</p>
+
+      <p><a href="https://www.yesmagazine.org/issue/food/2000/07/01/wendell-berrys-manifesto-the-mad-farmer-liberation-front">Read the poem here: “Manifesto: The Mad Farmer Liberation Front” (YES! Magazine)</a></p>
+
+      <p>The whole poem is <strong>orders</strong>. But there are two kinds:</p>
+
+      <figure class="dia">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:640px;margin:0 auto">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:12px;background:var(--card);padding:.8rem"><div style="font-size:1.5rem;text-align:center">🛒📇</div><strong>First block</strong><div style="color:var(--soft)">The world's orders, said in a fake-friendly voice: <em>“Love the quick profit, the annual raise”</em></div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.8rem"><div style="font-size:1.5rem;text-align:center">🌱🦊</div><strong>After “So, friends”</strong><div style="color:var(--soft)">The farmer's orders: <em>“every day do something / that won't compute.”</em></div></div>
+</div>
+      <figcaption>The turn comes at “So, friends.” The last order in the poem is two words: <em>“Practice resurrection.”</em></figcaption>
+      </figure>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Your teacher reads the first block like a salesman, then the rest in his normal voice. Say which half Berry actually wants you to follow, and one order from that half you'd actually do.</p>
+      </div>
+
+      <p class="q"><strong>Q2.</strong> 🎙️ Which half does Berry really mean?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q2. 🎙️ Which half does Berry really mean?" data-said placeholder="Type here…"></div>
+
+      <p>Berry <strong>breaks</strong> every rule a poem can have: no rhyme, no steady beat, lines as long or short as he wants.</p>
+
+      <p class="q"><strong>Q3.</strong> Why would a poem that tells you to “do something that won't compute” break all of a poem's rules too?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why would a poem that tells you to “do something that won&#x27;t compute” break all of a poem&#x27;s rules too?" rows="3">A poem about not fitting the system breaks the rules because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; A poem about not fitting the system breaks the rules because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Which half Berry means, said out loud, and one sentence on why he breaks every rule.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Bend it: Mending Wall">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Bend it: Mending Wall</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Bend it: Mending Wall</h2>
+
+      <p>Robert Frost lived on a farm in New Hampshire. Every spring, he and his neighbor walked the stone wall between their land and put back the stones that winter had knocked down.</p>
+
+      <figure class="dia">
+<figure style="max-width:560px;margin:0 auto"><img src="../../assets/eng12b/new-england-stone-wall.jpg" alt="A low wall of rounded grey field stones running across a green farm field, with tall bare trees and a cloudy sky behind it" style="width:100%;border-radius:10px"></figure>
+      <figcaption>A real New England farm wall: field stones piled by hand, no cement. Frost's are “loaves” and “so nearly balls.” (Photo: MOHANN, Pixabay)</figcaption>
+      </figure>
+
+      <p>The poem is one unbroken block, like the wall. Two lines come back twice. Watch for them: 🟠 is the speaker's line, 🔵 is the neighbor's.</p>
+
+      <figure class="dia">
+<div style="max-width:620px;margin:0 auto;border:1px solid var(--line);border-left:6px solid var(--soft);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;line-height:1.6;font-size:1.02rem">
+<strong>🟠 Something there is that doesn't love a wall,</strong><br>
+That sends the frozen-ground-swell under it,<br>
+And spills the upper boulders in the sun;<br>
+And makes gaps even two can pass abreast.<br>
+The work of hunters is another thing:<br>
+I have come after them and made repair<br>
+Where they have left not one stone on a stone,<br>
+But they would have the rabbit out of hiding,<br>
+To please the yelping dogs. The gaps I mean,<br>
+No one has seen them made or heard them made,<br>
+But at spring mending-time we find them there.<br>
+I let my neighbor know beyond the hill;<br>
+And on a day we meet to walk the line<br>
+And set the wall between us once again.<br>
+We keep the wall between us as we go.<br>
+To each the boulders that have fallen to each.<br>
+And some are loaves and some so nearly balls<br>
+We have to use a spell to make them balance:<br>
+“Stay where you are until our backs are turned!”<br>
+We wear our fingers rough with handling them.<br>
+Oh, just another kind of outdoor game,<br>
+One on a side. It comes to little more:<br>
+There where it is we do not need the wall:<br>
+He is all pine and I am apple orchard.<br>
+My apple trees will never get across<br>
+And eat the cones under his pines, I tell him.<br>
+<strong>🔵 He only says, “Good fences make good neighbors.”</strong><br>
+Spring is the mischief in me, and I wonder<br>
+If I could put a notion in his head:<br>
+“Why do they make good neighbors? Isn't it<br>
+Where there are cows? But here there are no cows.<br>
+Before I built a wall I'd ask to know<br>
+What I was walling in or walling out,<br>
+And to whom I was like to give offense.<br>
+<strong>🟠 Something there is that doesn't love a wall,</strong><br>
+That wants it down.” I could say “Elves” to him,<br>
+But it's not elves exactly, and I'd rather<br>
+He said it for himself. I see him there<br>
+Bringing a stone grasped firmly by the top<br>
+In each hand, like an old-stone savage armed.<br>
+He moves in darkness as it seems to me,<br>
+Not of woods only and the shade of trees.<br>
+He will not go behind his father's saying,<br>
+And he likes having thought of it so well<br>
+<strong>🔵 He says again, “Good fences make good neighbors.”</strong>
+</div>
+      <figcaption>Robert Frost, “Mending Wall” (1914). <em>Abreast</em> = side by side. <em>Go behind</em> a saying = question where it came from.</figcaption>
+      </figure>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Your teacher reads it all the way through. Then you read just the four bold lines, in order. Does it sound like an argument?</p>
+      </div>
+
+      <p>Which line does the <strong>neighbor</strong> keep saying, and how many times?</p>
+
+      <p class="q"><strong>Q4.</strong> The neighbor's line, and how many times he says it.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. The neighbor&#x27;s line, and how many times he says it." placeholder="Type here…"></div>
+
+      <p>The neighbor <strong>“will not go behind his father's saying.”</strong> He won't question where the rule came from.</p>
+
+      <p class="q"><strong>Q5.</strong> What's the speaker's problem with the neighbor's rule?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. What&#x27;s the speaker&#x27;s problem with the neighbor&#x27;s rule?" rows="3">The speaker thinks the rule doesn&#x27;t make sense here because ___. The neighbor keeps it because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The speaker thinks the rule doesn't make sense here because ___. The neighbor keeps it because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Frost <strong>bends</strong> the rules. He keeps a steady beat but drops the rhyme, so it sounds like two men talking. And he builds the poem like the wall: <strong>one solid block</strong>, and <strong>each man gets his line exactly twice</strong>.</p>
+
+      <p class="q"><strong>Q6.</strong> How is the poem built like the wall? Pick one thing about its shape and say what it shows.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. How is the poem built like the wall? Pick one thing about its shape and say what it shows." data-name="wall" rows="3">The poem is built like the wall because ___, which shows </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The poem is built like the wall because ___, which shows ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The neighbor's line found, the rule explained, and how the poem is built like the wall.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="Keep it: If We Must Die">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Keep it: If We Must Die</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Keep it: If We Must Die</h2>
+
+      <p>In the summer of 1919, white mobs attacked Black neighborhoods in dozens of American cities. <strong>Claude McKay</strong>, a Jamaican-born poet working as a railroad waiter, answered with this. Notice the letters: they show the rhyme pattern. A strict <strong>Shakespearean sonnet</strong>.</p>
+
+      <figure class="dia">
+<div style="max-width:600px;margin:0 auto;border:1px solid var(--line);border-left:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;line-height:1.7;font-size:1.04rem">
+<div>If we must die, let it not be like hogs <span style="color:var(--soft)">— A</span></div>
+<div>Hunted and penned in an inglorious spot, <span style="color:var(--soft)">— B</span></div>
+<div>While round us bark the mad and hungry dogs, <span style="color:var(--soft)">— A</span></div>
+<div>Making their mock at our accursèd lot. <span style="color:var(--soft)">— B</span></div>
+<div>If we must die, O let us nobly die, <span style="color:var(--soft)">— C</span></div>
+<div>So that our precious blood may not be shed <span style="color:var(--soft)">— D</span></div>
+<div>In vain; then even the monsters we defy <span style="color:var(--soft)">— C</span></div>
+<div>Shall be constrained to honor us though dead! <span style="color:var(--soft)">— D</span></div>
+<div style="border-top:2px dashed var(--warn);margin:.4rem 0 .2rem;font-size:.8rem;color:var(--soft)">↻ line 9</div>
+<div>O kinsmen! we must meet the common foe! <span style="color:var(--soft)">— E</span></div>
+<div>Though far outnumbered let us show us brave, <span style="color:var(--soft)">— F</span></div>
+<div>And for their thousand blows deal one death-blow! <span style="color:var(--soft)">— E</span></div>
+<div>What though before us lies the open grave? <span style="color:var(--soft)">— F</span></div>
+<div style="margin-top:.3rem"><strong>Like men we'll face the murderous, cowardly pack,</strong> <span style="color:var(--soft)">— G</span></div>
+<div><strong>Pressed to the wall, dying, but fighting back!</strong> <span style="color:var(--soft)">— G</span></div>
+</div>
+      <figcaption>Claude McKay, “If We Must Die” (1919). <em>Inglorious</em> = shameful. <em>Constrained</em> = forced. The last two lines rhyme with each other: a <strong>couplet</strong>.</figcaption>
+      </figure>
+
+      <p>A sonnet <strong>turns</strong> somewhere: the poem changes direction. Find where McKay's turns.</p>
+
+      <p class="q"><strong>Q7.</strong> Which line does it turn on, and what are its first two words?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q7. Which line does it turn on, and what are its first two words?" placeholder="Type here…"></div>
+
+      <p><strong>This one's meant to be hard.</strong> McKay could have written this as free verse, like Berry. Instead he <strong>keeps every rule</strong> of one of the strictest forms there is, in a poem about being hunted.</p>
+
+      <p class="q"><strong>Q8.</strong> ⭐ Challenge: why keep every rule in a poem about not backing down?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. ⭐ Challenge: why keep every rule in a poem about not backing down?" data-name="armor" rows="3">Keeping every rule makes the speakers sound ___, because </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Keeping every rule makes the speakers sound ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The turn found, and one or two sentences on why McKay keeps the strict form.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Your form, your rule">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your form, your rule</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your form, your rule</h2>
+
+      <p>Pick <strong>one</strong>. Both count the same.</p>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:640px;margin:0 auto">
+  <div style="border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:12px;background:var(--card);padding:.8rem"><div style="font-size:1.5rem;text-align:center">✍️</div><strong>A. Write your own</strong><div style="color:var(--soft)">6–10 lines about a rule that doesn't make sense to you. Choose KEEP (rhyme + beat), BEND (beat, no rhyme) or BREAK (free verse). Under it, one line: which you chose, and why it fits.</div></div>
+  <div style="border:1px solid var(--line);border-top:6px solid var(--calm);border-radius:12px;background:var(--card);padding:.8rem"><div style="font-size:1.5rem;text-align:center">🔧</div><strong>B. Take one apart</strong><div style="color:var(--soft)">Four sentences on Berry, Frost or McKay: (1) the form, (2) which rules it keeps, bends or breaks, (3) what that does to how it sounds, (4) what that says about the poem's message.</div></div>
+</div>
+
+      <p class="q"><strong>Q9.</strong> Your poem (with your KEEP / BEND / BREAK line), or your four sentences.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Your poem (with your KEEP / BEND / BREAK line), or your four sentences." data-name="work" rows="3">I chose ___. </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; I chose ___. ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <p>Now close the case. Here's your first call again. Was it right?</p>
+
+      <p class="q"><strong>Q10.</strong> Case closed: is a poem's shape just packaging? Use one poem from today as evidence.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="firstcall"><p class="lab">Your first call</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Case closed: is a poem&#x27;s shape just packaging? Use one poem from today as evidence." rows="3">Case closed: the claim is ___. My evidence is ___, because </textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>The claim is wrong. In 'Mending Wall,' Frost builds the poem as one solid block where each man repeats his own line and never crosses over, so the shape IS the wall between them. Pour those words into a sonnet and you'd lose the feeling of two men stuck on two sides.</p></div>
+      </div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; Case closed: the claim is ___. My evidence is ___, because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Either a 6–10 line poem with KEEP, BEND or BREAK and why, or a 4-sentence analysis. Then a verdict on the claim, with one poem as evidence.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Shelley&#x27;s seed chain">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Shelley's seed chain</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Shelley's seed chain</h2>
+
+      <p>The course poem for this lesson is an <strong>ode</strong>: a poem that talks straight to something powerful and praises it. <strong>Percy Shelley</strong> was bullied at school for being different; the other boys called him “Mad Shelley.” Here he talks to the autumn wind, which scatters seeds that lie in the cold until spring.</p>
+
+      <p>Shelley uses a chain form called <strong>terza rima</strong>: groups of three lines, where the <strong>middle</strong> line's rhyme gets <strong>planted</strong> into the next group. 🌱 marks the planting lines.</p>
+
+      <figure class="dia">
+<div style="max-width:620px;margin:0 auto;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;background:var(--card);padding:.9rem 1.1rem;line-height:1.7;font-size:1.02rem">
+<div>O wild West Wind, thou breath of Autumn's being, <span style="color:var(--soft)">— a</span></div>
+<div>🌱 Thou, from whose unseen presence the leaves <strong>dead</strong> <span style="color:var(--soft)">— b</span></div>
+<div>Are driven, like ghosts from an enchanter fleeing, <span style="color:var(--soft)">— a</span></div>
+<div style="margin-top:.5rem">Yellow, and black, and pale, and hectic red, <span style="color:var(--soft)">— b</span></div>
+<div>🌱 Pestilence-stricken multitudes: O <strong>thou</strong>, <span style="color:var(--soft)">— c</span></div>
+<div>Who chariotest to their dark wintry bed <span style="color:var(--soft)">— b</span></div>
+<div style="margin-top:.5rem">The wingèd seeds, where they lie cold and low, <span style="color:var(--soft)">— c</span></div>
+<div>🌱 Each like a corpse within its grave, <strong>until</strong> <span style="color:var(--soft)">— d</span></div>
+<div>Thine azure sister of the Spring shall blow <span style="color:var(--soft)">— c</span></div>
+<div style="margin-top:.5rem">Her clarion o'er the dreaming earth, and fill <span style="color:var(--soft)">— d</span></div>
+<div>🌱 (Driving sweet buds like flocks to feed in <strong>air</strong>) <span style="color:var(--soft)">— e</span></div>
+<div>With living hues and odours plain and hill: <span style="color:var(--soft)">— d</span></div>
+<div style="margin-top:.5rem">Wild Spirit, which art moving everywhere; <span style="color:var(--soft)">— e</span></div>
+<div>Destroyer and preserver; hear, oh hear! <span style="color:var(--soft)">— e</span></div>
+</div>
+      <figcaption>Percy Bysshe Shelley, “Ode to the West Wind,” section I (1820). <em>Chariotest</em> = carries, like in a chariot. <em>Azure sister of the Spring</em> = the spring wind. <em>Clarion</em> = a trumpet call.</figcaption>
+      </figure>
+
+      <p>The first planting line ends with <strong>“dead.”</strong> Find the two words in the <strong>next</strong> group that rhyme with it.</p>
+
+      <p class="q"><strong>Q11.</strong> The two words that rhyme with “dead.”</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q11. The two words that rhyme with “dead.”" placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q12.</strong> Why is a chain, where every group plants the next one, a good shape for a poem about wind carrying seeds to spring?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. Why is a chain, where every group plants the next one, a good shape for a poem about wind carrying seeds to spring?" data-seed="wall" rows="6">The chain fits the poem because ___, which shows </textarea></div>
+      <div class="stems"><p class="lab">The starter is already in the box &mdash; finish it</p>
+        <p>&bull; The chain fits the poem because ___, which shows ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You can type this or say it out loud and I'll type &mdash; your call, and don't worry about spelling.</p></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The two rhyme words found, and two sentences on why a chain fits a poem about wind and seeds.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Form = the rules a poem plays by &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">📜 Sonnet (KEEP)</td><td>14 lines. A rhyme pattern (ABAB CDCD EFEF GG). A steady beat: da-DUM ×5 per line. A <strong>turn</strong> (volta) where the poem changes direction.</td></tr>
+      <tr><td class="h">🧱 Blank verse (BEND)</td><td>The steady da-DUM ×5 beat, but <strong>no rhyme</strong>. Sounds like a person talking or thinking out loud.</td></tr>
+      <tr><td class="h">🌾 Free verse (BREAK)</td><td>No set beat, no rhyme, lines any length. The poet makes every rule up as they go.</td></tr>
+      <tr><td class="h">🌬️ Ode</td><td>A poem that talks straight to something powerful and praises it. Shelley's uses <strong>terza rima</strong>: 3-line groups chained by rhyme (ABA BCB CDC...).</td></tr>
+      <tr><td class="h">🎯 The so-what</td><td>Form + what it does + what that says. <em>It's a sonnet</em> is step one. <em>It keeps every rule, so the speakers sound in control even while they're hunted</em> is the answer.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Keep, bend or break: ask which one the poet chose, then ask why that fits what the poem is about.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 12B · Lesson 2";
+const LESSON_ID = "ENG12B-L02";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "F1": "Analyze the structure and form of poems (sonnet, blank verse, free verse) and how they contribute to meaning.",
+  "F2": "Explain how a poet keeps, bends or breaks a form's rules to say something.",
+  "F3": "Choose a form on purpose and defend the choice."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:4 },
+  { label:"Rules for poems, and a farmer who breaks them", mins:12, part:"intro" },
+  { label:"Bend it, keep it: Frost and McKay", mins:15, part:"guided" },
+  { label:"Your form, your rule", mins:14, part:"mastery" },
+  { label:"Start Shelley's seed chain", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Every poem form is a set of rules. A farmer-poet breaks all of them on purpose.", sheet: true, outcomes: ["F1", "F2"] },
+  guided: { title: "Guided Practice", sub: "One poet bends the rules about a wall. One keeps every rule to stand his ground.", sheet: true, outcomes: ["F1", "F2"] },
+  mastery: { title: "Independent Mastery", sub: "Write your own, or take one apart. Then close the case.", sheet: true, outcomes: ["F2", "F3"] },
+  homework: { title: "Homework", sub: "The course ode, where every stanza plants the next one.", sheet: true, outcomes: ["F1", "F2"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Last lesson is still in there. Sound and shape are both tools a poet picks on purpose."},
+  i1:{star:"★",msg:"Case opened. Your first call is on file, and the lesson will test it."},
+  i2:{star:"★",msg:"You heard a poem give orders in two voices and figured out which one was real."},
+  g1:{star:"★",msg:"You read a whole poem as a building plan. The wall is in the shape."},
+  g2:{star:"★",msg:"You found the turn in a sonnet, and maybe why a poem about not backing down keeps every rule."},
+  m1:{star:"★",msg:"You made a form choice on purpose and closed the case with evidence."},
+  h1:{star:"★",msg:"Homework started. You've already found the first link in the chain."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/wall-orchard-wind.jpg", "alt": "A painted landscape split on a diagonal: an old grey stone wall between a blossoming apple orchard and dark pines on one side, and a wild autumn wind blowing red and gold leaves and winged seeds over ploughed farm furrows on the other"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "case";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
