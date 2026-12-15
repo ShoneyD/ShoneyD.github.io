@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG9AH-L06 · In His Own Words</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG9AH-L06</p>
+  <h1 id="pagetitle">Honors English 9A · Lesson 6</h1>
+  <p class="sub" id="pagesub">In His Own Words.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Last class, the war changed how Shackleton told his story.</p>
+
+      <p class="q">W1. In one sentence: how did World War I change the way Shackleton wrote <em>South</em>?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because the war ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="W1. In one sentence: how did World War I change the way Shackleton wrote South?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence linking a context fact to a theme.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="The missing middle">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; The missing middle</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; The missing middle</h2>
+
+      <p>Every explanation of a quote has four links. Most people stop after the third one and skip the middle.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 700 170" width="100%" style="max-width:46rem;display:block;margin:1rem auto" role="img" aria-label="A chain of four links. Context: what was happening. Move: the words chosen. Because: why these readers react. So: what the writer gets, the purpose. The Because link is highlighted as the one most people skip.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <rect x="10"  y="40" width="150" height="80" rx="40" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="85"  y="76" font-size="16" font-weight="bold" fill="var(--ink)">🕰️ CONTEXT</text>
+    <text x="85"  y="98" font-size="11" fill="var(--soft)">what was happening</text>
+    <rect x="185" y="40" width="150" height="80" rx="40" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="260" y="76" font-size="16" font-weight="bold" fill="var(--ink)">✍️ MOVE</text>
+    <text x="260" y="98" font-size="11" fill="var(--soft)">the exact words</text>
+    <rect x="360" y="34" width="160" height="92" rx="46" fill="var(--accent-soft)" stroke="var(--warn)" stroke-width="4" stroke-dasharray="8 5"/>
+    <text x="440" y="74" font-size="17" font-weight="bold" fill="var(--ink)">🔍 BECAUSE</text>
+    <text x="440" y="96" font-size="11" fill="var(--soft)">why THESE readers react</text>
+    <rect x="545" y="40" width="145" height="80" rx="40" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="617" y="76" font-size="16" font-weight="bold" fill="var(--ink)">🎯 SO</text>
+    <text x="617" y="98" font-size="11" fill="var(--soft)">what the writer gets</text>
+    <text x="440" y="150" font-size="12" font-weight="bold" fill="var(--warn)">the link most people skip</text>
+  </g>
+</svg>
+      <figcaption>The <strong>because</strong> link is the analysis. Without it, you've only described a feeling.</figcaption>
+      </figure>
+
+      <p>Three explanations of the same line from Elizabeth I at Tilbury: <em>"I have the heart and stomach of a king."</em></p>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.55rem;border-bottom:1px solid var(--line);width:2.5rem"><b>A</b></td><td style="padding:.55rem;border-bottom:1px solid var(--line)">This line is powerful and makes the soldiers feel inspired.</td></tr>
+<tr><td style="padding:.55rem;border-bottom:1px solid var(--line)"><b>B</b></td><td style="padding:.55rem;border-bottom:1px solid var(--line)">Elizabeth uses a metaphor, comparing herself to a king, which is ethos.</td></tr>
+<tr><td style="padding:.55rem"><b>C</b></td><td style="padding:.55rem">Because many soldiers doubted a woman could lead them in war, she admits their doubt and then claims a king's courage, so they trust her enough to fight for her.</td></tr>
+</table>
+
+      <p class="q"><strong>Q1.</strong> Which explanation does the most work?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q1. Which explanation does the most work?" data-right="1epys7p">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="They all do about the same work, just in different ways">They all do about the same work, just in different ways</option>
+          <option value="C, because it says why these soldiers react and what she gains">C, because it says why these soldiers react and what she gains</option>
+          <option value="B, because it correctly names the device and the appeal she uses">B, because it correctly names the device and the appeal she uses</option>
+          <option value="A, because &quot;powerful&quot; and &quot;inspired&quot; name exactly how the soldiers felt">A, because &quot;powerful&quot; and &quot;inspired&quot; name exactly how the soldiers felt</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q1. Which explanation does the most work? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="A, because &quot;powerful&quot; and &quot;inspired&quot; name exactly how the soldiers felt" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>A does name a feeling, and that's a real start. But "powerful" could describe any line in any speech. It never says why THESE soldiers would feel inspired.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look for the explanation that mentions what the soldiers already believed.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="B, because it correctly names the device and the appeal she uses" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Naming the device is useful, and B gets it right. But it stops there: it doesn't say what the comparison does to the soldiers, or why.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which one has a "because" and a "so"?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="They all do about the same work, just in different ways" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Read them side by side: one of them is twice as long because it contains two extra steps the others skip.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find the one with a reason AND a result.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q2.</strong> What does your pick do that the other two don't?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It explains ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. What does your pick do that the other two don&#x27;t?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Now you fix one. This explanation stops at a feeling:</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.05rem;line-height:1.7">FDR repeats "Last night" so it makes the listeners feel scared.</blockquote>
+
+      <p class="q"><strong>Q3.</strong> Say it out loud first, then type it: rewrite that explanation with a <strong>because</strong> and a <strong>so</strong>.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because listeners ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Say it out loud first, then type it: rewrite that explanation with a because and a so." data-name="middle" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The strongest explanation picked and explained, then one weak explanation rewritten with because and so.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="A letter to the man who wrote &quot;all men are created equal&quot;">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; A letter to the man who wrote "all men are created equal"</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; A letter to the man who wrote "all men are created equal"</h2>
+
+      <figure class="photo">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/BannekerAlmanac.jpg?width=760"
+             alt="The title page of Benjamin Banneker&#x27;s almanac for 1792, printed in Baltimore, with its long title in many styles of type.">
+        <figcaption>Banneker's almanac: a year of tides, sunrises, eclipses and star positions, every number worked out by hand. <a href="https://commons.wikimedia.org/wiki/File:BannekerAlmanac.jpg">via Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">🔭</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The writer:</b> Benjamin Banneker, a free Black man in Maryland, almost 60. He taught himself astronomy, built a wooden clock, and in 1791 helped survey the land for the new capital, Washington, D.C. His father had been brought to America enslaved.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">📜</td><td style="padding:.5rem;border-bottom:1px solid var(--line)"><b>The reader:</b> Thomas Jefferson, Secretary of State. He wrote "all men are created equal" in the Declaration of Independence (1776). He also enslaved hundreds of people, and in a 1785 book he suggested Black people might be less able to reason than white people.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">✉️</td><td style="padding:.5rem"><b>The moment:</b> August 1791, 15 years after the Declaration. Slavery is legal in most of the new country. Banneker sends Jefferson a letter and a handwritten copy of his almanac.</td></tr>
+</table>
+
+      <p><strong>Excerpt A.</strong> Banneker reminds Jefferson of the Revolution, then quotes him.</p>
+
+      <figure class="dia">
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.03rem;line-height:1.75">"…you publicly held forth this true and invaluable doctrine… 'We hold these truths to be self-evident, that all men are created equal…' …but, Sir, how pitiable is it to reflect, that although you were so fully convinced of the benevolence of the Father of Mankind… that you should at the same time counteract his mercies, in detaining by fraud and violence so numerous a part of my brethren, under groaning captivity and cruel oppression, that you should at the same time be found guilty of that most criminal act, which you professedly detested in others, with respect to yourselves."</blockquote>
+      <figcaption>In one normal sentence: <em>You wrote that everyone is equal, but you still hold people in slavery. You're doing the very thing you hated when Britain did it to you.</em></figcaption>
+      </figure>
+
+      <p class="q"><strong>Q4.</strong> What is Banneker's sharpest move in Excerpt A?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q4. What is Banneker&#x27;s sharpest move in Excerpt A?" data-right="16zmot1">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="He flatters Jefferson so he&#x27;ll keep reading">He flatters Jefferson so he&#x27;ll keep reading</option>
+          <option value="He quotes Jefferson&#x27;s own Declaration back to him">He quotes Jefferson&#x27;s own Declaration back to him</option>
+          <option value="He gives statistics about how many people are enslaved">He gives statistics about how many people are enslaved</option>
+          <option value="He threatens Jefferson with what God will do">He threatens Jefferson with what God will do</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q4. What is Banneker&#x27;s sharpest move in Excerpt A? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="He flatters Jefferson so he&#x27;ll keep reading" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Banneker IS polite in other parts of the letter, so this is a smart guess. But in Excerpt A, "how pitiable" and "most criminal act" are anything but flattery.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look for whose words appear in quotation marks.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="He threatens Jefferson with what God will do" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>He mentions God ("the Father of Mankind") but there's no threat or punishment anywhere in the excerpt.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Which move would make Jefferson feel caught out by his own past?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="He gives statistics about how many people are enslaved" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>"So numerous a part of my brethren" is about numbers, but there's no actual statistic.</p>
+        <p class="worked-hint"><strong>Hint:</strong> What words in the excerpt did Jefferson himself write?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> Explain why that move works on <strong>this</strong> reader. Use because and so.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because Jefferson ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Explain why that move works on this reader. Use because and so." data-name="move" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Excerpt B.</strong> Why the letter came with a book.</p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.03rem;line-height:1.75">"…having taken up my pen in order to direct to you, as a present, a copy of an Almanac, which I have calculated for the succeeding year… This calculation is the production of my arduous study, in this my advanced stage of life…"</blockquote>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Out loud with Sean, no typing: why send a math book with a letter about slavery? Who was the letter really arguing against?</p>
+      </div>
+
+      <p class="q"><strong>Q6.</strong> Discussed out loud.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q6. Discussed out loud." data-said placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q7.</strong> Now type what you just said, in your own words: what does the almanac <strong>prove</strong>, and why does it matter for this reader?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The almanac proves ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q7. Now type what you just said, in your own words: what does the almanac prove, and why does it matter for this reader?" data-name="almanac" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Banneker's sharpest move picked and explained with because → so, the almanac move said out loud and then written in your own words.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Did it work?">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Did it work?</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Did it work?</h2>
+
+      <p><strong>Jefferson wrote back eleven days later.</strong></p>
+
+<blockquote style="border-left:4px solid var(--accent);margin:1rem 0;padding:.6rem 1rem;font-family:Georgia,serif;font-size:1.03rem;line-height:1.75">"Nobody wishes more than I do to see such proofs as you exhibit, that nature has given to our black brethren, talents equal to those of the other colours of men…"<br><span style="font-family:Verdana,sans-serif;font-size:.8rem;color:var(--soft)">Thomas Jefferson to Benjamin Banneker, August 30, 1791</span></blockquote>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);width:3rem;font-size:1.3rem">📬</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Jefferson sent the almanac on to a famous French scientist as proof of Banneker's talent.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line);font-size:1.3rem">⛓️</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">He did not free the people he enslaved, and years later, in a private letter, he doubted that Banneker had done the math himself.</td></tr>
+<tr><td style="padding:.5rem;font-size:1.3rem">🖨️</td><td style="padding:.5rem">In 1792, both letters were printed as a pamphlet, so thousands of readers could see the exchange, not just Jefferson.</td></tr>
+</table>
+
+      <p class="q"><strong>Q8.</strong> Close the context card. One paragraph: what was Banneker trying to do (a strong purpose verb), what in the context made his words persuasive, one exact quote with its because → so, and did it work?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Banneker wrote to ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Close the context card. One paragraph: what was Banneker trying to do (a strong purpose verb), what in the context made his words persuasive, one exact quote with its because → so, and did it work?" data-name="verdict" data-cap="170" data-capmax="230" placeholder="Type here…" rows="3"></textarea></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Banneker wrote to challenge Jefferson to live up to his own words. In 1791, Jefferson was famous for writing that "all men are created equal," yet he enslaved people and had suggested in print that Black people might not be able to reason. Because Jefferson was proud of the Declaration, seeing his own words placed next to slavery makes him look like a hypocrite, so Banneker shames him without ever being rude. The almanac adds proof: every calculation answers Jefferson's doubts, so the letter argues with evidence, not just feelings. Did it work? With Jefferson, only partly: he praised the almanac but didn't change what he did. But the printed pamphlet reached thousands of readers, so Banneker's real audience may have been everyone who believed Jefferson's doubts.</p></div>
+      </div>
+
+      <p class="q"><strong>Q9.</strong> Find one sentence in your paragraph that stops at a feeling or sounds like the card. Rewrite it with a clearer <strong>because → so</strong>, in your own words.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="verdict"><p class="lab">Your verdict</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Before: … After: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Find one sentence in your paragraph that stops at a feeling or sounds like the card. Rewrite it with a clearer because → so, in your own words." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One paragraph (120–170 words): Banneker's purpose (a strong verb, not "inform"), the context, one exact quote, the because → so middle, and whether it worked; then one sentence of yours sharpened.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Open your novel">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Open your novel</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Open your novel</h2>
+
+      <p>Open your novel to page 1. Read the first page (out loud is fine).</p>
+
+      <p class="q"><strong>Q10.</strong> Find one detail on the first page or two that connects to a fact on your context card.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; On page ___, the detail ___ connects to my context card because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Find one detail on the first page or two that connects to a fact on your context card." data-name="first" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Homework: the lens entry.</strong> Read chapter 1 (or the first 20 pages, whichever is shorter). Then:</p>
+
+      <p class="q"><strong>Q11.</strong> One exact quote (with its page), the context it shows, and a because → so for a reader <strong>then</strong> and a reader <strong>now</strong>.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. One exact quote (with its page), the context it shows, and a because → so for a reader then and a reader now." data-seed="first" data-cap="180" data-capmax="240" placeholder="Type here…" rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>In class: the first detail that connects to your context card. Homework: chapter 1 (or the first 20 pages) and a lens entry: one exact quote with its page, the context it shows, and the because → so for a reader then vs. now.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>The full chain, in your own words &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Context</td><td>What was happening, and who believed what.</td></tr>
+      <tr><td class="h">Move</td><td>The words the writer chose: quote them exactly.</td></tr>
+      <tr><td class="h">The middle (because)</td><td>WHY these readers would react to these words. What did they already believe, want or fear?</td></tr>
+      <tr><td class="h">The payoff (so)</td><td>What the reaction gets the writer: the purpose.</td></tr>
+      <tr><td class="h">Purpose verbs</td><td>Stronger than <em>inform</em>: <strong>challenge, shame, rally, warn, prove, comfort, justify, convince</strong>.</td></tr>
+      <tr><td class="h">Quote check</td><td>Only words that are really in the text go inside quotation marks. Point to them.</td></tr>
+      <tr><td class="h">Own words check</td><td>Say it out loud first, then type what you said. If a sentence sounds like the card, close the card and say it again.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">Sentence frame: <strong>Because</strong> [readers believed ___], the words "___" make them ___, <strong>so</strong> the writer ___.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 9A · Lesson 6";
+const LESSON_ID = "ENG9AH-L06";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Explain how a text's historical context shapes how it persuades its audience.",
+  "O2": "Analyze how context shapes a writer's perspective (who writes, to whom, and why).",
+  "O3": "Explain a quote in my own words, with the middle step (because → so), quoting only words that are really in the text."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up, novel choice & context card", mins:8 },
+  { label:"The missing middle", mins:10, part:"intro" },
+  { label:"A letter to the man who wrote 'all men are created equal'", mins:14, part:"guided" },
+  { label:"Did it work?", mins:11, part:"mastery" },
+  { label:"Open your novel", mins:7, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Good explanations have a middle. Find it, then write it in your own words.", sheet: true, outcomes: ["O3"] },
+  guided: { title: "Guided Practice", sub: "1791. A self-taught astronomer writes to the Secretary of State.", sheet: true, outcomes: ["O1", "O2", "O3"] },
+  mastery: { title: "Independent Mastery", sub: "Jefferson wrote back. Did Banneker's letter work?", sheet: true, outcomes: ["O1", "O2", "O3"] },
+  homework: { title: "Homework", sub: "Your novel, through the context lens.", sheet: true, outcomes: ["O1", "O2", "O3"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Context in, theme out. You remembered the whole move."},
+  i1:{star:"★",msg:"You found the middle step. That one move is what separates a summary from an analysis."},
+  g1:{star:"★",msg:"You saw exactly why Banneker chose those words for that reader. That's context and persuasion, working together."},
+  m1:{star:"★",msg:"You argued what the letter was for and whether it worked, in your own voice. That's the outcome."},
+  h1:{star:"★",msg:"You opened your novel already looking for its world. That's how strong readers start."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/banneker-almanac-night.svg", "alt": "A storybook night scene through a farmhouse window: stars and a crescent moon, an open almanac of star charts on a wooden desk, a quill and ink, a red-sealed letter, a candle and a tall wooden clock"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "workshop";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

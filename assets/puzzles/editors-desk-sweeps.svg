@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <!-- Puzzle art for LA6-L15 "Three Sweeps" (proofreading your own draft):
+       an editor's desk with a page of writing, three coloured highlight sweeps,
+       a big magnifying glass over a joiner link, a red pen and sticky notes. -->
+  <rect width="600" height="400" fill="#7fc8c0"/>
+  <rect y="300" width="600" height="100" fill="#c98a4b"/>
+  <!-- page -->
+  <g transform="translate(110 40) rotate(-4)">
+    <rect width="300" height="320" rx="6" fill="#fffdf6" stroke="#d9cdb4" stroke-width="3"/>
+    <g stroke="#9aa3ad" stroke-width="4" stroke-linecap="round">
+      <path d="M30 50 h230"/><path d="M30 80 h200"/><path d="M30 110 h240"/><path d="M30 140 h180"/>
+      <path d="M30 170 h230"/><path d="M30 200 h210"/><path d="M30 230 h240"/><path d="M30 260 h150"/>
+    </g>
+    <rect x="26" y="70" width="210" height="20" rx="6" fill="#ffd166" opacity=".55"/>
+    <rect x="26" y="160" width="240" height="20" rx="6" fill="#7bdcb5" opacity=".55"/>
+    <rect x="26" y="220" width="250" height="20" rx="6" fill="#ff9fc3" opacity=".55"/>
+    <path d="M150 105 q12 -16 24 0" stroke="#e63946" stroke-width="3" fill="none"/>
+  </g>
+  <!-- magnifying glass over a chain link -->
+  <g transform="translate(400 170)">
+    <circle r="78" fill="#dff4ff" opacity=".85" stroke="#4a4e69" stroke-width="12"/>
+    <rect x="52" y="52" width="26" height="90" rx="10" fill="#4a4e69" transform="rotate(-45 52 52)"/>
+    <g fill="none" stroke="#3b82f6" stroke-width="9">
+      <rect x="-52" y="-16" width="54" height="32" rx="16"/>
+      <rect x="-4" y="-16" width="54" height="32" rx="16" stroke="#f59e0b"/>
+    </g>
+  </g>
+  <!-- red pen -->
+  <g transform="translate(60 330) rotate(-20)">
+    <rect width="150" height="16" rx="8" fill="#e63946"/><path d="M150 0 l22 8 l-22 8z" fill="#f2d9a6"/><path d="M168 6 l6 2 l-6 2z" fill="#2c2f3a"/>
+  </g>
+  <!-- sticky notes -->
+  <rect x="470" y="300" width="70" height="70" fill="#ffd166" transform="rotate(8 505 335)"/>
+  <rect x="520" y="40" width="60" height="60" fill="#ff9fc3" transform="rotate(-6 550 70)"/>
+  <rect x="20" y="60" width="60" height="60" fill="#7bdcb5" transform="rotate(-10 50 90)"/>
+  <!-- three sweep brushes -->
+  <g transform="translate(250 340)">
+    <rect x="0" y="0" width="70" height="18" rx="9" fill="#ffd166"/>
+    <rect x="80" y="0" width="70" height="18" rx="9" fill="#7bdcb5"/>
+    <rect x="160" y="0" width="70" height="18" rx="9" fill="#ff9fc3"/>
+  </g>
+</svg>
