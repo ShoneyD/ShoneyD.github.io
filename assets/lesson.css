@@ -179,7 +179,7 @@ button.btn.big{ font-size:1.05rem; padding:.75rem 1.5rem }
 .abox .lab{ font-size:.72rem; font-weight:700; letter-spacing:.06em;
         text-transform:uppercase; color:var(--soft); margin:0 0 .35rem }
 
-.abox textarea{ width:100%; border:0; outline:0; resize:vertical; min-height:3.2rem;
+.abox textarea{ width:100%; border:0; outline:0; resize:vertical; min-height:7.5rem;
         font:inherit; font-size:1rem; color:var(--ink); background:transparent; line-height:1.6 }
 
 .abox textarea::placeholder{ color:var(--soft) }
@@ -250,6 +250,26 @@ details.sheet table{ width:100%; border-collapse:collapse; margin:.75rem 0 0; fo
         background:var(--card); color:var(--ink); opacity:.75 }
 .themetog:hover, .themetog:focus-visible{ opacity:1; border-color:var(--accent) }
 @media print{ .themetog{ display:none } }
+
+/* ---- the side rail (15 Dec 2026): theme, sound, full screen. theme.js
+   builds it and keeps it on screen; inside Canvas it is placed absolutely at
+   the top of the visible slice, standalone it is fixed. ---- */
+.ll-rail{ position:absolute; right:.6rem; top:1rem; z-index:60; display:flex;
+        flex-direction:column; gap:.45rem; transition:top .18s ease-out }
+.ll-rail.fixed{ position:fixed; top:1rem }
+.ll-rail-btn{ width:2.6rem; height:2.6rem; border-radius:50%; cursor:pointer; padding:0;
+        font-size:1.15rem; line-height:1; border:1px solid var(--line);
+        background:var(--card); color:var(--ink); opacity:.8;
+        box-shadow:0 2px 8px rgba(0,0,0,.25) }
+.ll-rail-btn:hover, .ll-rail-btn:focus-visible{ opacity:1; border-color:var(--accent) }
+.ll-rail-btn[aria-pressed="false"]{ opacity:.55 }
+html.has-rail body{ padding-right:3.8rem }
+@media (prefers-reduced-motion: reduce){ .ll-rail{ transition:none } }
+@media print{ .ll-rail{ display:none } }
+
+/* ---- full width (layout: wide in the .lesson.md; trial 15 Dec 2026) ---- */
+html[data-layout="wide"] .wrap{ max-width:none }
+html[data-layout="wide"] body{ padding-left:1.4rem }
 
 /* Native dropdown lists follow the page theme. Without this the open list
    drew light-on-light in dark mode: only the highlighted option was legible. */

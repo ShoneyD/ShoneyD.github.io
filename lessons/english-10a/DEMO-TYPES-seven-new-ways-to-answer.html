@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMO-TYPES · Seven New Ways to Answer</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">DEMO-TYPES</p>
+  <h1 id="pagetitle">English 10A · Lesson DEMO-TYPES</h1>
+  <p class="sub" id="pagesub">Seven New Ways to Answer.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Trial 1: which words shrink the king?">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Trial 1: which words shrink the king?</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Trial 1: which words shrink the king?</h2>
+
+      <p>These are the last lines of the poem. The king wanted to look huge. Tap the <strong>three words</strong> that make him look small instead.</p>
+
+      <p class="q"><strong>Q1.</strong> Tap three words that make the king look small.</p>
+      <div class="abox ty-box" data-ty-box="mark" data-cfg="{&quot;pick&quot;: 3}"><p class="lab">Tap 3 words</p>
+        <div class="ty-passage"><span class="ty-u" data-i="1">My</span> <span class="ty-u" data-i="2">name</span> <span class="ty-u" data-i="3">is</span> <span class="ty-u" data-i="4">Ozymandias,</span> <span class="ty-u" data-i="5">King</span> <span class="ty-u" data-i="6">of</span> <span class="ty-u" data-i="7">Kings;</span><br><span class="ty-u" data-i="8">Look</span> <span class="ty-u" data-i="9">on</span> <span class="ty-u" data-i="10">my</span> <span class="ty-u" data-i="11">Works,</span> <span class="ty-u" data-i="12">ye</span> <span class="ty-u" data-i="13">Mighty,</span> <span class="ty-u" data-i="14">and</span> <span class="ty-u" data-i="15">despair!</span><br><span class="ty-u" data-i="16">Nothing</span> <span class="ty-u" data-i="17">beside</span> <span class="ty-u" data-i="18">remains.</span> <span class="ty-u" data-i="19">Round</span> <span class="ty-u" data-i="20">the</span> <span class="ty-u" data-i="21">decay</span><br><span class="ty-u" data-i="22">Of</span> <span class="ty-u" data-i="23">that</span> <span class="ty-u" data-i="24">colossal</span> <span class="ty-u" data-i="25">Wreck,</span> <span class="ty-u" data-i="26">boundless</span> <span class="ty-u" data-i="27">and</span> <span class="ty-u" data-i="28">bare</span><br><span class="ty-u" data-i="29">The</span> <span class="ty-u" data-i="30">lone</span> <span class="ty-u" data-i="31">and</span> <span class="ty-u" data-i="32">level</span> <span class="ty-u" data-i="33">sands</span> <span class="ty-u" data-i="34">stretch</span> <span class="ty-u" data-i="35">far</span> <span class="ty-u" data-i="36">away.</span></div>
+        <textarea class="ty-hide" data-ty="mark" data-q="Q1. Tap three words that make the king look small." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q2.</strong> Pick one word you tapped. How does it make the king look small?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The word ___ makes him look small because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Pick one word you tapped. How does it make the king look small?" placeholder="Type here…" rows="3"></textarea>
+        <div class="ty-self" data-self="1oefudt"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>I named one word I tapped</span></label><label><input type="checkbox" data-own-save> <span>I said what the word makes me picture</span></label><label><input type="checkbox" data-own-save> <span>I connected it to the king</span></label><p class="ty-all"></p></div></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three words tapped and two sentences on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Trial 2: pride or time?">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Trial 2: pride or time?</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Trial 2: pride or time?</h2>
+
+      <p>Some readers say the poem is about <strong>pride</strong>. Others say it is about <strong>time</strong>. Drag the dot to where you stand.</p>
+
+      <p class="q"><strong>Q3.</strong> Is the poem more about pride or about time?</p>
+      <div class="abox ty-box" data-ty-box="scale" data-cfg="{&quot;ends&quot;: [&quot;about pride&quot;, &quot;about time&quot;], &quot;steps&quot;: 10}"><p class="lab">Where do you stand?</p>
+        <div class="ty-scale unset"><div class="ty-ends"><span>about pride</span><span>about time</span></div><input type="range" min="1" max="10" step="1" value="5" data-own-save aria-label="about pride to about time"><div class="ty-ticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div><p class="ty-now"></p></div>
+        <textarea class="ty-hide" data-ty="scale" data-q="Q3. Is the poem more about pride or about time?" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q4.</strong> Why did you put the dot there? Use one line from the poem.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. Why did you put the dot there? Use one line from the poem." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The dot placed and one sentence on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Trial 3: strongest evidence first">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Trial 3: strongest evidence first</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Trial 3: strongest evidence first</h2>
+
+      <p>Theme: <strong>power does not last.</strong> Put these lines in order, strongest evidence first.</p>
+
+      <p class="q"><strong>Q5.</strong> Rank the lines from strongest to weakest evidence.</p>
+      <div class="abox ty-box" data-ty-box="rank"><p class="lab">Put them in order</p>
+        <div class="ty-ends"><span>&#11014; strongest evidence</span></div>
+        <ol class="ty-rank">
+          <li class="ty-ri" data-item="Two vast and trunkless legs of stone"><span class="ty-pos"></span><span class="ty-txt">Two vast and trunkless legs of stone</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="The lone and level sands stretch far away"><span class="ty-pos"></span><span class="ty-txt">The lone and level sands stretch far away</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="Nothing beside remains"><span class="ty-pos"></span><span class="ty-txt">Nothing beside remains</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="I met a traveller from an antique land"><span class="ty-pos"></span><span class="ty-txt">I met a traveller from an antique land</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+        </ol>
+        <div class="ty-ends"><span>&#11015; weakest evidence</span></div>
+        <textarea class="ty-hide" data-ty="rank" data-q="Q5. Rank the lines from strongest to weakest evidence." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q6.</strong> Why is your top pick the strongest?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My top pick is strongest because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Why is your top pick the strongest?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Four lines in order and two sentences on your top pick.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="guided" id="g2" data-title="Trial 4: which theme is stronger?">
+    <button class="donebar" onclick="LL.toggle('g2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Trial 4: which theme is stronger?</strong>
+      <span class="sum" id="sum-g2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Trial 4: which theme is stronger?</h2>
+
+      <p>Two students wrote a theme statement. Read both. Pick the stronger one.</p>
+
+      <p class="q"><strong>Q7.</strong> Which theme statement is stronger?</p>
+      <div class="abox ty-box" data-ty-box="judge"><p class="lab">Pick the stronger one</p>
+        <div class="ty-judge">
+          <div class="ty-card" data-v="A"><span class="ty-lab">Version A</span><p>The theme is pride.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+          <div class="ty-card" data-v="B"><span class="ty-lab">Version B</span><p>Shelley shows that even the most powerful people are forgotten, because time destroys what they build.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+        </div>
+        <textarea class="ty-hide" data-ty="judge" data-q="Q7. Which theme statement is stronger?" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q8.</strong> What does the stronger one do that the other doesn't?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. What does the stronger one do that the other doesn&#x27;t?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One version picked and two sentences on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Trial 5: fix the paragraph">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Trial 5: fix the paragraph</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Trial 5: fix the paragraph</h2>
+
+      <p>This paragraph has <strong>two</strong> sentences that need fixing. Tap them, then press <strong>Check my picks</strong>.</p>
+
+      <p class="q"><strong>Q9.</strong> Tap the two sentences that need fixing.</p>
+      <div class="abox ty-box ty-fix" data-ty-box="fix" data-cfg="{&quot;unit&quot;: &quot;sentence&quot;}" data-salt="4a45c678" data-right="1qqp5ru,1qqp5rw"><p class="lab">Find what needs fixing</p>
+        <div class="ty-passage"><span class="ty-u" data-i="1"><span class="ty-n">1</span>In Ozymandias, Shelley shows that power does not last.</span> <span class="ty-u" data-i="2"><span class="ty-n">2</span>The theme is pride.</span> <span class="ty-u" data-i="3"><span class="ty-n">3</span>The statue's face has a sneer of cold command, which shows how cruel the king was.</span> <span class="ty-u" data-i="4"><span class="ty-n">4</span>'Nothing beside remains.'</span> <span class="ty-u" data-i="5"><span class="ty-n">5</span>Even his boasting words now sit in an empty desert.</span></div>
+        <textarea class="ty-hide" data-ty="fix" data-q="Q9. Tap the two sentences that need fixing." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q10.</strong> Rewrite the paragraph with both problems fixed.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Rewrite the paragraph with both problems fixed." placeholder="Type here…" rows="3"></textarea>
+        <div class="ty-self" data-self="16x8oq1"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>The theme is a full sentence, not one word</span></label><label><input type="checkbox" data-own-save> <span>Every quote has my words around it</span></label><label><input type="checkbox" data-own-save> <span>I kept the parts that already worked</span></label><p class="ty-all"></p></div></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two sentences found and the paragraph rewritten.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Trial 6: three into one">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Trial 6: three into one</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Trial 6: three into one</h2>
+
+      <p>Sentence combining makes writing sound grown-up. Merge these three into <strong>one</strong> sentence. Use words like <em>but</em>, <em>although</em> or <em>even though</em>.</p>
+
+      <p class="q"><strong>Q11.</strong> Combine the three sentences into one.</p>
+      <div class="abox ty-box" data-ty-box="combine" data-cfg="{&quot;keep&quot;: [&quot;broken&quot;, &quot;words&quot;, &quot;nobody&quot;]}"><p class="lab">Combine these into ONE sentence</p>
+        <div class="ty-pieces"><span class="ty-piece">The statue is broken.</span><span class="ty-piece">The king's words can still be read.</span><span class="ty-piece">Nobody is left to obey them.</span></div>
+        <textarea data-q="Q11. Combine the three sentences into one." placeholder="Your one sentence&hellip;" rows="3"></textarea>
+        <ul class="ty-checks" aria-live="polite"></ul></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence that keeps all three ideas.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 10A · Lesson DEMO-TYPES";
+const LESSON_ID = "DEMO-TYPES";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how word choice develops a theme.",
+  "O2": "Revise a paragraph for clarity and evidence."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & a question", mins:5 },
+  { label:"Mark it, place it", mins:12, part:"intro" },
+  { label:"Rank it, judge it", mins:13, part:"guided" },
+  { label:"Fix it", mins:15, part:"mastery" },
+  { label:"Combine it", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "Tap the words that do the work, then say where you stand.", sheet: false, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "Put evidence in order, and pick the stronger theme.", sheet: false, outcomes: ["O1"] },
+  mastery: { title: "Independent Mastery", sub: "Find what is wrong in a paragraph, then fix it.", sheet: false, outcomes: ["O2"] },
+  homework: { title: "Homework", sub: "Three short sentences become one strong one.", sheet: false, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"You found the words doing the work."},
+  i2:{star:"★",msg:"You took a side and said why."},
+  g1:{star:"★",msg:"You ranked the evidence and defended your top pick."},
+  g2:{star:"★",msg:"You judged two themes like a teacher would."},
+  m1:{star:"★",msg:"You found the problems and fixed them."},
+  h1:{star:"★",msg:"Three sentences became one strong one."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/ozymandias-desert.svg", "alt": "A storybook desert at sunset with the broken legs and shattered face of a giant pharaoh statue"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "lab";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/types.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

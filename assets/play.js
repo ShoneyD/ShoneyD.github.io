@@ -12,7 +12,7 @@
  *   model   .model: unlocks once the box above has a real attempt in it
  *   seed    textarea[data-seed="a|b"]: a button drops those answers in to start
  *   sound   tiny synthesized cues (no files, no network); mute toggle, remembered
- *   shape   SHAPE = case | heist | trial | workshop: named, numbered stages; finished ones stamped
+ *   shape   SHAPE = case | heist | trial | workshop | lab | boss | expedition: named, numbered stages; finished ones stamped
  *   cap     textarea[data-cap][data-capmax]: a word-budget bar under the box. Amber past the
  *           soft budget, red (and an over-stuffed chibi) at the hard limit. READ-ONLY: it
  *           never blocks typing or touches the value (Sean, 2 Dec 2026)
@@ -64,15 +64,25 @@
     '.pl-s-workshop .stage-body h2 .pl-file{background:var(--calm-soft,#123123);border-color:var(--calm-line,#2a5c44);color:var(--calm,#5ecb92)}',
     '.pl-s-workshop .stage.active .stage-body{border-top-color:var(--calm-line,#2a5c44)}',
     '.pl-s-workshop .pl-stamp{color:var(--calm,#5ecb92);border-color:var(--calm,#5ecb92)}',
+    '.pl-s-lab .stage-body h2 .pl-file{background:var(--accent-soft,#16303d);border-color:var(--calm-line,#2a5c44);color:var(--calm,#5ecb92)}',
+    '.pl-s-lab .stage.active .stage-body{border-top-color:var(--calm-line,#2a5c44)}',
+    '.pl-s-lab .pl-stamp{color:var(--calm,#5ecb92);border-color:var(--calm,#5ecb92)}',
+    '.pl-s-boss .stage-body h2 .pl-file{background:var(--card,#1d2128);border-color:var(--gold,#f2c75c);color:var(--gold,#f2c75c)}',
+    '.pl-s-boss .stage.active .stage-body{border-top-color:var(--gold,#f2c75c)}',
+    '.pl-s-boss .pl-stamp{color:var(--gold,#f2c75c);border-color:var(--gold,#f2c75c)}',
+    '.pl-s-expedition .stage-body h2 .pl-file{background:var(--warn-soft,#2e2412);border-color:var(--warn-line,#5c4520);color:var(--warn,#e8a94e)}',
+    '.pl-s-expedition .stage.active .stage-body{border-top-color:var(--warn-line,#5c4520)}',
+    '.pl-s-expedition .pl-stamp{color:var(--warn,#e8a94e);border-color:var(--warn,#e8a94e)}',
     /* --- cap: word budget --- */
-    '.pl-cap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .8rem;margin:.35rem 0 .9rem;font-size:.86rem}',
+    '.pl-cap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem .8rem;margin:.35rem 0 1.6rem;font-size:.86rem}',
     '.pl-cap-row{display:flex;flex-wrap:wrap;gap:.2rem .7rem;align-items:baseline;color:var(--soft,#c5cdd8)}',
     '.pl-cap-count{font-family:var(--font-mono,monospace);font-weight:700}',
-    '.pl-cap-msg{font-weight:700}',
-    '.pl-cap-track{grid-column:1;position:relative;height:10px;border-radius:999px;background:var(--field,#14171c);border:1px solid var(--line,#2e343d);overflow:visible}',
+    '.pl-cap-msg{font-weight:700;flex-basis:100%}',
+    '.pl-cap-msg:empty{display:none}',
+    '.pl-cap-track{grid-column:1;grid-row:2;position:relative;height:10px;border-radius:999px;background:var(--field,#14171c);border:1px solid var(--line,#2e343d);overflow:visible}',
     '.pl-cap-fill{height:100%;width:0;border-radius:999px;background:var(--calm,#5ecb92);transition:width .25s ease,background .25s ease,box-shadow .25s ease}',
     '.pl-cap-soft{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--warn,#e8a94e);border-radius:2px}',
-    '.pl-cap-soft::after{content:"aim";position:absolute;top:-1.15rem;left:50%;transform:translateX(-50%);font-size:.66rem;color:var(--warn,#e8a94e);letter-spacing:.06em}',
+    '.pl-cap-soft::after{content:"aim";position:absolute;top:calc(100% + .1rem);left:50%;transform:translateX(-50%);font-size:.66rem;line-height:1;color:var(--warn,#e8a94e);letter-spacing:.06em}',
     '.pl-cap-kid{grid-column:2;grid-row:1 / span 2;width:0;height:64px;object-fit:contain;opacity:0;transition:opacity .3s ease,width .3s ease}',
     '.pl-cap[data-state=amber] .pl-cap-fill{background:var(--warn,#e8a94e)}',
     '.pl-cap[data-state=amber] .pl-cap-msg,.pl-cap[data-state=amber] .pl-cap-count{color:var(--warn,#e8a94e)}',
@@ -124,18 +134,26 @@
                           tone(1047, .21, .45, .05, 'sine'); tone(1568, .23, .35, .018, 'sine'); }
   };
   function cue(name) { if (on && Date.now() - lastGesture < 2500 && CUE[name]) CUE[name](); }
+  window.LLPlay = { cue: cue };                  /* types.js borrows the cues */
 
   function soundButton() {
-    var h = document.getElementById('pagetitle'); if (!h) return;
+    var h = document.getElementById('pagetitle');
+    var inRail = !!window.LLRail;          /* theme.js's side rail (15 Dec 2026) */
+    if (!h && !inRail) return;
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'pl-sound';
-    function label() { b.textContent = on ? '🔈 Sounds on' : '🔇 Sounds off'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    function label() {
+      if (inRail) { b.textContent = on ? '🔈' : '🔇'; b.title = b.ariaLabel = on ? 'Sounds on (tap to mute)' : 'Sounds off (tap to turn on)'; }
+      else b.textContent = on ? '🔈 Sounds on' : '🔇 Sounds off';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     label();
     b.addEventListener('click', function () {
       on = !on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
       label(); if (on) { lastGesture = Date.now(); CUE.tick(); }
     });
-    h.parentNode.insertBefore(b, h.nextSibling);
+    if (inRail) { b.className = ''; window.LLRail.add(b); }
+    else h.parentNode.insertBefore(b, h.nextSibling);
   }
 
   /* ------------------------------------------------- reading answers */
@@ -292,7 +310,11 @@
     case:     { tab: function (n) { return 'CASE FILE ' + pad(n); }, stamp: 'FILED',     cls: 'pl-s-case' },
     heist:    { tab: function (n) { return 'ROOM ' + pad(n); },      stamp: '🔓 CRACKED', cls: 'pl-s-heist' },
     trial:    { tab: function (n) { return 'SESSION ' + pad(n); },   stamp: 'ON RECORD', cls: 'pl-s-trial' },
-    workshop: { tab: function (n) { return 'DRAFT v' + n; },         stamp: 'SAVED ✓',   cls: 'pl-s-workshop' }
+    workshop: { tab: function (n) { return 'DRAFT v' + n; },         stamp: 'SAVED ✓',   cls: 'pl-s-workshop' },
+    /* 15 Dec 2026 */
+    lab:        { tab: function (n) { return 'TRIAL ' + pad(n); },     stamp: '🧪 TESTED',  cls: 'pl-s-lab' },
+    boss:       { tab: function (n) { return 'ROUND ' + n; },          stamp: '⚔️ BEATEN',  cls: 'pl-s-boss' },
+    expedition: { tab: function (n) { return 'CAMP ' + n; },           stamp: '🚩 REACHED', cls: 'pl-s-expedition' }
   };
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function setupShape() {

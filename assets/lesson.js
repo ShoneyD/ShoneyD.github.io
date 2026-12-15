@@ -390,3 +390,30 @@ applyScope();
 
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
   document.addEventListener(ev, () => { LL.userAt = Date.now(); }, { capture: true, passive: true }));
+
+/* ---------- fit the Canvas frame to the page (15 Dec 2026) ----------
+   Every section is pasted with a fixed height="2000", which left a long blank
+   run under short parts before Canvas's Text Submission box. The page tells
+   its parent how tall it really is with Canvas's own frame-resize message
+   (the one LTI tools use). If the parent doesn't listen, nothing happens.
+   Height = the body's in-flow height: scrollHeight can't shrink below the
+   frame, and absolutely placed helpers (guide's strips) don't count. */
+(function fitFrame(){
+  if (window.self === window.top) return;
+  let last = 0, t = null;
+  const tell = () => {
+    t = null;
+    if (document.fullscreenElement) return;
+    const h = Math.max(420, Math.ceil(document.body.offsetHeight) + 24);
+    if (Math.abs(h - last) < 8) return;
+    last = h;
+    try {
+      window.parent.postMessage(JSON.stringify({ subject: 'lti.frameResize', height: h }), '*');
+    } catch (e) {}
+  };
+  const soon = () => { if (!t) t = setTimeout(tell, 120); };
+  window.LLContentHeight = () => Math.ceil(document.body.offsetHeight);
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(document.body);
+  window.addEventListener('load', soon);
+  soon();
+})();

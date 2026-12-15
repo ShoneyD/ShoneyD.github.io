@@ -851,6 +851,13 @@
     if (!t.dataset || t.dataset.q === undefined) return;
     var hit = stepOf(t);
     if (hit) syncPuzzle(hit.stage);
+    /* types.js widgets (mark, rank, judge…) report through a hidden box: a
+       pick counts at once, like a dropdown (15 Dec 2026) */
+    if (t.hasAttribute('data-ty')) {
+      /* one-shot picks move on; tap-many and ordering wait for the student */
+      if (t.value && hit && /^(judge|scale)$/.test(t.getAttribute('data-ty'))) answered(hit, false);
+      return;
+    }
     if (t.tagName !== 'SELECT' || !t.value || !hit) return;
     var o = t.options[t.selectedIndex];
     if (o && o.hasAttribute('data-other')) {           /* stay here: they have writing to do */
@@ -937,7 +944,9 @@
     placePill();
   }
   function buildStrips() {
-    var H = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    /* body's in-flow height, not scrollHeight: strips sized to the old frame
+       height would stop the Canvas frame from shrinking to fit (15 Dec 2026) */
+    var H = Math.max(200, document.body.offsetHeight);
     var n = Math.ceil(H / STRIP);
     if (strips.childElementCount === n) return;
     if (io) io.disconnect();
@@ -975,6 +984,11 @@
      their next wheel tick, because the student always wins). */
   var passT = null;
   function passedLead() {
+    /* Inside Canvas (any frame) the pull-back is OFF (Sean, 15 Dec 2026): it
+       moved the Canvas page by itself, which read as a refresh, and Canvas's
+       own layout shifts looked like the student scrolling. The red outline,
+       flag and shake still show; this runs only when the page is its own tab. */
+    if (window.self !== window.top) return null;
     if (!cur || !band || !curStage || cur.kind === 'end') return null;
     var arr = STEPS[curStage.id] || [];
     var L = cur.kind === 'lead' ? cur : governingLead(arr, arr.indexOf(cur));
