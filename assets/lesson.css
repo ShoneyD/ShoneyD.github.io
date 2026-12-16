@@ -73,7 +73,7 @@ body{ margin:0; padding:1.25rem 1rem 4rem; background:var(--bg); color:var(--ink
         font-family:var(--font-body);
         font-size:19px; line-height:1.7 }
 
-.wrap{ max-width:46rem; margin:0 auto }
+.wrap{ max-width:none; margin:0 auto }   /* full width: see the layout block near the end */
 
 h1{ font-size:1.4rem; margin:0 0 .25rem }
 
@@ -267,9 +267,11 @@ html.has-rail body{ padding-right:3.8rem }
 @media (prefers-reduced-motion: reduce){ .ll-rail{ transition:none } }
 @media print{ .ll-rail{ display:none } }
 
-/* ---- full width (layout: wide in the .lesson.md; trial 15 Dec 2026) ---- */
-html[data-layout="wide"] .wrap{ max-width:none }
-html[data-layout="wide"] body{ padding-left:1.4rem }
+/* ---- full width is the default (Sean, 16 Dec 2026, after the DEMO-WIDE
+   trial in Canvas). `layout: narrow` in a .lesson.md brings back the old
+   46rem column for one lesson. ---- */
+body{ padding-left:1.4rem }
+html[data-layout="narrow"] .wrap{ max-width:46rem }
 
 /* Native dropdown lists follow the page theme. Without this the open list
    drew light-on-light in dark mode: only the highlighted option was legible. */
