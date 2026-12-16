@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — The Remix Booth (engine: remix, v1, 16 Dec 2026).
+  Built from templates/activity-shell.html. New engine: nothing on the hub let a
+  student change a story's STRUCTURE (event / ending / telling order) and watch
+  the meaning change live.
+
+  CONTENT-SWAPPABLE: everything text-specific is in the CONTENT block at the top
+  of the second script: STORY (title), SCENES (one entry per scene variant),
+  EVENTS, ENDINGS, ORDERS (telling-order presets with jump labels), THEMES (one
+  per event x ending, plus a topic decoy), START (the original cut) and EXPS
+  (the three experiments). A new story needs only those constants.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Remix Booth</title>
+<style>
+  :root{ --bg:#faf8f5; --card:#fffdfa; --ink:#22252a; --soft:#555a63;
+         --line:#e2ddd4; --accent:#2f6f8f; --accent-soft:#e8f1f6;
+         --calm:#2e7d5b; --calm-soft:#e6f3ec; --warn:#a8641b; --warn-soft:#fbf0e2;
+         --gold:#c68a1a;
+         --booth:#1b2030; --booth-2:#262d42; --booth-ink:#eef1f8; --booth-soft:#a9b2c8;
+         --neon:#ffb43d; --neon-2:#5fd4ff; --glow:#fff3d6; }
+  *{box-sizing:border-box}
+  body{ margin:0; padding:1.25rem 1rem 4rem; background:var(--bg); color:var(--ink);
+        font-family:"Atkinson Hyperlegible",Verdana,Tahoma,-apple-system,"Segoe UI",system-ui,sans-serif;
+        font-size:19px; line-height:1.7 }
+  .wrap{ max-width:52rem; margin:0 auto }
+  h1{ font-size:1.5rem; margin:0 0 .25rem }
+  h2{ font-size:1.15rem; margin:0 0 .75rem }
+  .sub{ color:var(--soft); font-size:.95rem; margin:0 0 1.25rem }
+
+  .earned{ display:flex; align-items:center; gap:.5rem; min-height:2.4rem; margin:0 0 1.25rem; flex-wrap:wrap }
+  .earned .star{ font-size:1.5rem; line-height:1; color:var(--gold); animation:pop .45s cubic-bezier(.2,1.5,.4,1) both }
+  .earned .msg{ font-size:.9rem; font-weight:700; color:var(--gold); animation:slide .45s ease both }
+  @keyframes pop{ from{ transform:scale(0) rotate(-40deg); opacity:0 } to{ transform:none; opacity:1 } }
+  @keyframes slide{ from{ transform:translateX(-6px); opacity:0 } to{ transform:none; opacity:1 } }
+
+  .steps{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:.9rem 1.2rem; margin:0 0 1.5rem; font-size:.95rem }
+  .steps p{ margin:0 0 .4rem; font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--soft) }
+  .steps ol{ margin:0; padding-left:1.3rem } .steps li{ margin-bottom:.2rem }
+
+  .stage{ display:none }
+  .stage.active{ display:block; animation:slide .3s ease both }
+  .stage.done{ display:block }
+  .stage.done > .stage-body{ display:none }
+  .stage.done.open > .stage-body{ display:block }
+  .donebar{ display:none; align-items:center; gap:.6rem; width:100%; text-align:left; background:var(--calm-soft);
+        border:1px solid #c4e0d2; border-radius:10px; padding:.7rem 1rem; margin:0 0 .9rem; font:inherit; font-size:.92rem; color:var(--ink); cursor:pointer }
+  .stage.done > .donebar{ display:flex }
+  .donebar .tick{ color:var(--calm); font-weight:700 }
+  .donebar .sum{ color:var(--soft); margin-left:auto; font-size:.85rem }
+
+  .row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+  button.btn{ font:inherit; font-size:.95rem; font-weight:700; cursor:pointer; border-radius:8px; padding:.6rem 1.15rem;
+        border:1px solid var(--accent); background:var(--accent); color:#fff }
+  button.btn:hover{ filter:brightness(1.08) }
+  button.btn.ghost{ background:transparent; color:var(--accent) }
+  button.btn.go{ background:var(--calm); border-color:var(--calm) }
+  button.btn.big{ font-size:1.05rem; padding:.75rem 1.5rem }
+  button.btn:disabled{ opacity:.45; cursor:not-allowed }
+  :focus-visible{ outline:3px solid var(--accent); outline-offset:2px }
+
+  .fb{ border-radius:8px; padding:.9rem 1.15rem; margin:0 0 1rem; display:none; font-size:.98rem }
+  .fb.show{ display:block }
+  .fb.hint{ background:var(--warn-soft); border:1px solid #ddbf94 }
+  .fb.good{ background:var(--calm-soft); border:1px solid #c4e0d2 }
+  .fb .fb-head{ display:block; font-weight:700; margin-bottom:.3rem }
+
+  .q{ margin:1.25rem 0 .4rem; font-size:1rem }
+  .abox{ border:2px dashed #b9c4cc; border-radius:8px; background:#fff; padding:.85rem 1rem; margin:0 0 1.1rem }
+  .abox .lab{ font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#5a6672; margin:0 0 .35rem }
+  .abox textarea{ width:100%; border:0; outline:0; resize:vertical; min-height:3.2rem; font:inherit; font-size:1rem; color:var(--ink); background:transparent; line-height:1.6 }
+  .abox textarea::placeholder{ color:#9aa5ae }
+  .abox:focus-within{ border-color:var(--accent); border-style:solid }
+  .stems{ background:var(--warn-soft); border:1px dashed #ddbf94; border-radius:8px; padding:.85rem 1.1rem; margin:1rem 0; font-size:.95rem }
+  .stems .lab{ font-size:.75rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--warn); margin:0 0 .4rem }
+  .stems p{ margin:0 }
+
+  /* ---------- the booth ---------- */
+  .booth{ background:var(--booth); color:var(--booth-ink); border-radius:14px; padding:1rem 1.1rem 1.1rem; margin:0 0 1.2rem;
+          box-shadow:0 6px 24px rgba(20,24,40,.25) }
+  .booth .lab{ font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--booth-soft); margin:0 0 .45rem }
+  .deck{ display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:.8rem }
+  .knob{ background:var(--booth-2); border-radius:10px; padding:.65rem .75rem }
+  .knob .name{ font-weight:700; font-size:.9rem; margin:0 0 .4rem; color:var(--booth-ink) }
+  .knob .name span{ color:var(--neon); margin-right:.3rem }
+  .seg{ display:flex; flex-direction:column; gap:.35rem }
+  .seg button{ font:inherit; font-size:.86rem; text-align:left; cursor:pointer; border-radius:7px; padding:.4rem .6rem;
+        background:transparent; color:var(--booth-soft); border:1px solid #3c4560; line-height:1.35 }
+  .seg button[aria-pressed="true"]{ background:var(--neon); color:#1b2030; border-color:var(--neon); font-weight:700 }
+  .seg button:disabled{ cursor:not-allowed; opacity:.4 }
+  .seg button:disabled[aria-pressed="true"]{ opacity:.9 }
+  .knob.locked .name::after{ content:" 🔒"; font-size:.8rem }
+  .knob.live{ outline:2px solid var(--neon); box-shadow:0 0 14px rgba(255,180,61,.45) }
+
+  .timeline{ margin:.9rem 0 0; background:var(--booth-2); border-radius:10px; padding:.5rem .6rem .2rem }
+  .timeline svg{ width:100%; height:auto; display:block }
+  .booth .cap{ font-size:.78rem; color:var(--booth-soft); margin:.1rem .2rem .3rem }
+
+  .story{ margin:0 0 1.2rem }
+  .story h3{ margin:0 0 .6rem; font-size:1.05rem }
+  .scene{ position:relative; background:var(--card); border:1px solid var(--line); border-left:5px solid var(--accent);
+          border-radius:10px; padding:.7rem 1rem .8rem; margin:0 0 .65rem; transition:box-shadow .3s }
+  .scene .jump{ display:block; font-style:italic; color:var(--warn); font-weight:700; font-size:.9rem; margin:0 0 .15rem }
+  .scene .head{ display:flex; gap:.5rem; align-items:baseline; flex-wrap:wrap; margin:0 0 .2rem }
+  .scene .ico{ font-size:1.2rem }
+  .scene .ttl{ font-weight:700 }
+  .scene .when{ font-size:.78rem; color:var(--soft); background:var(--accent-soft); border-radius:99px; padding:0 .55rem }
+  .scene p{ margin:0; font-size:1rem }
+  .scene.changed{ border-left-color:var(--neon); background:var(--glow); box-shadow:0 0 0 2px var(--neon) inset }
+  .scene.changed::after{ content:"CHANGED"; position:absolute; top:.55rem; right:.7rem; font-size:.66rem; font-weight:700;
+          letter-spacing:.1em; color:#7a4a00; background:var(--neon); border-radius:4px; padding:.05rem .4rem }
+  .scene.moved{ border-left-color:var(--neon-2) }
+  .scene.moved::after{ content:"MOVED"; position:absolute; top:.55rem; right:.7rem; font-size:.66rem; font-weight:700;
+          letter-spacing:.1em; color:#05384d; background:var(--neon-2); border-radius:4px; padding:.05rem .4rem }
+
+  .picks{ display:flex; flex-direction:column; gap:.45rem; margin:.4rem 0 1rem }
+  .picks button{ font:inherit; font-size:.97rem; text-align:left; cursor:pointer; border-radius:8px; padding:.6rem .9rem;
+        background:#fff; color:var(--ink); border:2px solid var(--line); line-height:1.45 }
+  .picks button:hover{ border-color:var(--accent) }
+  .picks button.right{ border-color:var(--calm); background:var(--calm-soft); font-weight:700 }
+  .picks button.miss{ border-color:#ddbf94; background:var(--warn-soft) }
+  .picks button.chosen{ border-color:var(--accent); background:var(--accent-soft); font-weight:700 }
+  .picks button:disabled{ cursor:default }
+
+  .exp{ border:2px solid var(--line); border-radius:12px; padding:.8rem 1rem; margin:0 0 1rem; background:var(--card) }
+  .exp .tag{ font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent) }
+  .exp h3{ margin:.1rem 0 .5rem; font-size:1.05rem }
+  .exp .step{ font-weight:700; margin:.6rem 0 .2rem }
+  .result{ background:var(--booth); color:var(--booth-ink); border-radius:10px; padding:.7rem .95rem; margin:.4rem 0 .9rem; font-size:.95rem; display:none }
+  .result.show{ display:block }
+  .result b{ color:var(--neon) }
+
+  .turnin{ background:var(--card); border:2px solid var(--accent); border-radius:12px; padding:1.25rem 1.5rem; margin:2rem 0 0 }
+  .turnin h2{ margin:0 0 .3rem; font-size:1.2rem }
+  .turnin .lede{ margin:0 0 1rem; color:var(--soft); font-size:.92rem }
+  .preview{ display:none; margin-top:1rem } .preview.show{ display:block }
+  .preview textarea{ width:100%; min-height:12rem; font-family:Consolas,monospace; font-size:.82rem; line-height:1.6; padding:.9rem 1.1rem;
+        border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); resize:vertical }
+  .preview .tip{ font-size:.85rem; color:var(--soft); margin:.5rem 0 0 }
+
+  @media (prefers-reduced-motion:reduce){ *{ animation:none!important; transition:none!important } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>🎛️ The Remix Booth</h1>
+  <p class="sub">Same story, same people. Flip one switch and watch what the story <em>means</em> change.</p>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Read the story, then flip the switches in the booth. The story rewrites itself in front of you.</li>
+      <li>Before each flip, guess what will change. Guesses are never wrong: they're how the experiment works.</li>
+      <li>Finish one part, then press the green button when you're ready. At the end, one button copies everything for Canvas.</li>
+    </ol>
+  </div>
+
+  <!-- ============ STAGE 1 ============ -->
+  <section class="stage active" id="s1" data-title="Part 1 — The original cut">
+    <button class="donebar" onclick="LL.toggle('s1')">
+      <span class="tick">✓</span> <strong>Part 1 — The original cut</strong>
+      <span class="sum" id="sum-s1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 — The original cut</h2>
+      <p>Read the whole story once, top to bottom. It's six short scenes. Then answer the one question under it.</p>
+      <div class="booth" id="booth-s1"></div>
+      <div class="story" id="story-s1"></div>
+      <p class="q"><strong>What is this version of the story saying about life?</strong> (That's its <strong>theme</strong>.)</p>
+      <div class="picks" id="picks-s1"></div>
+      <div class="fb" id="fb-s1" role="status" aria-live="polite"></div>
+      <div class="row" id="s1next" style="display:none">
+        <button class="btn go" onclick="LL.finish('s1')">Next part →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 2 ============ -->
+  <section class="stage" id="s2" data-title="Part 2 — Three experiments">
+    <button class="donebar" onclick="LL.toggle('s2')">
+      <span class="tick">✓</span> <strong>Part 2 — Three experiments</strong>
+      <span class="sum" id="sum-s2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 — Three experiments</h2>
+      <p>One switch per experiment. Make your guess, flip it, reread only the scenes that light up, then say what happened.</p>
+      <div id="exps"></div>
+      <div class="booth" id="booth-s2"></div>
+      <div class="story" id="story-s2"></div>
+      <div id="s2write" style="display:none">
+        <p class="q"><strong>Q1.</strong> In Experiment 3 not one event changed: only the order. Name one detail that meant something different when you read it ending-first, and say how it changed.</p>
+        <div class="abox"><p class="lab">My answer</p>
+          <textarea data-q="Q1. In Experiment 3 no event changed, only the order. Name one detail that meant something different when you read it ending-first, and say how it changed." placeholder="Type here… (or say it out loud first)" rows="2"></textarea></div>
+        <div class="stems"><p class="lab">Sentence starters — use them if you want</p>
+          <p>• The first time, ____ just seemed like ____.<br>• Reading it ending-first, ____ felt like a clue, because ____.</p>
+          <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">Don't worry about spelling.</p></div>
+        <div class="row"><button class="btn go" onclick="LL.finish('s2')">Next part →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 3 ============ -->
+  <section class="stage" id="s3" data-title="Part 3 — Your director's cut">
+    <button class="donebar" onclick="LL.toggle('s3')">
+      <span class="tick">✓</span> <strong>Part 3 — Your director's cut</strong>
+      <span class="sum" id="sum-s3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 — Your director's cut</h2>
+      <p>Every switch is unlocked. Build the version <em>you</em> think is the best story, read it, then answer two questions.</p>
+      <div class="booth" id="booth-s3"></div>
+      <div class="story" id="story-s3"></div>
+      <p class="q"><strong>Q2.</strong> Your cut: which switches did you set, and what is your version saying about life now?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. My director's cut: the switches I set, and what my version is saying about life now." placeholder="Type here…" rows="2"></textarea></div>
+      <p class="q"><strong>Q3.</strong> Which kind of change moved the meaning most: an <strong>event</strong>, the <strong>ending</strong>, or the <strong>order</strong>? Why?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Which kind of change moved the meaning most (an event, the ending, or the order), and why?" placeholder="Type here…" rows="2"></textarea></div>
+      <div class="stems"><p class="lab">Sentence starters — use them if you want</p>
+        <p>• My cut uses ____, so now the story says ____.<br>• Changing the ____ moved the meaning most, because ____.</p></div>
+      <div class="row"><button class="btn go" onclick="LL.finish('s3', cutEvidence())">Done with this part →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ TURN IN ============ -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script type="application/json" id="qsummary">
+[
+  { "title": "Part 1 — The original cut",
+    "questions": [
+      "Read a six-scene original story (two brothers, a cracked bike, a state downhill final). What is this version saying about life? Pick the theme from four theme statements and one topic decoy; each wrong pick gets its own hint."
+    ] },
+  { "title": "Part 2 — Three experiments",
+    "questions": [
+      "Experiment 1 (swap the ending): guess what will change, flip the switch, then pick the new theme.",
+      "Experiment 2 (change one event: Cal keeps his bike): guess, flip, pick the new theme.",
+      "Experiment 3 (tell it ending-first, no event changes): guess, flip, then say what you wonder about now.",
+      "Q1. In Experiment 3 no event changed, only the order. Name one detail that meant something different when you read it ending-first, and say how it changed."
+    ] },
+  { "title": "Part 3 — Your director's cut",
+    "questions": [
+      "Q2. My director's cut: the switches I set, and what my version is saying about life now.",
+      "Q3. Which kind of change moved the meaning most (an event, the ending, or the order), and why?"
+    ] }
+]
+</script>
+
+<script>
+const ACTIVITY_TITLE = 'The Remix Booth — Plot, Structure & Theme';
+const ORDER = ['s1','s2','s3'];
+const REWARDS = {
+  s1: { star:'★', msg:'You found the theme of the original cut.' },
+  s2: { star:'★', msg:'Three experiments, three results.' },
+  s3: { star:'★', msg:'That’s a director’s cut. Go turn it in.' }
+};
+
+function shuffle(a){
+  const out = a.slice();
+  for (let i = out.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const LL = {
+  extra: {}, summary: {}, done: new Set(),
+  finish(id, extraEvidence){
+    const stage = document.getElementById(id);
+    if (extraEvidence) LL.extra[id] = extraEvidence;
+    const firstTime = !LL.done.has(id);
+    LL.done.add(id);
+    stage.classList.remove('active', 'open');
+    stage.classList.add('done');
+    LL.refreshSummary(id);
+    if (firstTime){ LL.award(id); LL.next(); }
+  },
+  collect(id){
+    const stage = document.getElementById(id);
+    const lines = [];
+    if (LL.extra[id]) lines.push(LL.extra[id]);
+    stage.querySelectorAll('[data-q]').forEach(el => {
+      const a = el.value.trim();
+      lines.push(el.dataset.q + '\n' + (a || '(not answered)'));
+    });
+    return lines;
+  },
+  refreshSummary(id){
+    const sum = document.getElementById('sum-' + id);
+    if (!sum) return;
+    const fields = [...document.getElementById(id).querySelectorAll('[data-q]')];
+    const blanks = fields.filter(el => !el.value.trim()).length;
+    if (blanks) sum.textContent = blanks + ' left blank — tap to finish';
+    else if (LL.summary[id]) sum.textContent = LL.summary[id];
+    else if (fields.length) sum.textContent = fields.length + (fields.length === 1 ? ' answer saved' : ' answers saved');
+    else sum.textContent = 'tap to see it again';
+  },
+  award(id){
+    const r = REWARDS[id]; if (!r) return;
+    const bar = document.getElementById('earned');
+    [...bar.querySelectorAll('.msg')].forEach(m => m.remove());
+    const s = document.createElement('span'); s.className = 'star'; s.textContent = r.star; s.title = r.msg; bar.appendChild(s);
+    const m = document.createElement('span'); m.className = 'msg'; m.textContent = r.msg; bar.appendChild(m);
+  },
+  next(){
+    const nextId = ORDER.find(x => !LL.done.has(x));
+    const t = document.getElementById(nextId || 'turnin');
+    t.classList.add('active');
+    setTimeout(() => t.scrollIntoView({behavior:'smooth', block:'center'}), 120);
+  },
+  toggle(id){ document.getElementById(id).classList.toggle('open'); }
+};
+document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.q !== undefined){
+    const st = e.target.closest('.stage');
+    if (st && LL.done.has(st.id)) LL.refreshSummary(st.id);
+  }
+});
+
+/* ==================================================================
+   CONTENT — the only story-specific part of this file.
+   Scene slots run in STORY TIME: 1 2 3 4 5 6. Slots 3–5 depend on the
+   event switch, slot 6 on event + ending. Order presets list slots in
+   TELLING order, with an optional jump label before a slot.
+   ================================================================== */
+const STORY = 'Second Place';
+
+const EVENTS = [
+  { id:'lend',   label:'Cal lends Dex his bike' },
+  { id:'refuse', label:'Cal keeps his bike and races' }
+];
+const ENDINGS = [
+  { id:'card',  label:'Ending A: the card under the door' },
+  { id:'ridge', label:'Ending B: five a.m. on the ridge' }
+];
+const ORDERS = [
+  { id:'straight', label:'Start to finish', seq:[1,2,3,4,5,6], jumps:{} },
+  { id:'endfirst', label:'Start at the end', seq:[6,1,2,3,4,5], jumps:{ 1:'How it got there. Back to the beginning:' } },
+  { id:'midrace',  label:'Drop in mid-race', seq:[4,1,2,3,5,6], jumps:{ 1:'Rewind. Before any of that:', 5:'Back to Saturday:' } }
+];
+
+/* key: slot  |  slot:event  |  6:event:ending */
+const SCENES = {
+  '1': { ico:'🌲', title:'Dead Pine', when:'Every morning',
+    text:'Every morning at five, Cal and his older brother Dex rode Dead Pine Ridge before school. Dex always went first. Cal always ate his dust. On the fridge at home, their dad kept a strip of tape with Dex’s best time on it in black marker: 2:41. There was no strip for Cal. Cal had stopped asking why.' },
+  '2': { ico:'🔧', title:'The Crack', when:'Friday night',
+    text:'The night before the state final, Dex came into the garage holding his bike like a hurt animal. A crack ran through the frame, thin as a hair. Every shop in town was closed. In the corner stood Cal’s bike, the one he’d bought with two summers of mowing money. It was clean. It was ready. Dex didn’t ask. He just looked at it.' },
+  '3:lend': { ico:'🤝', title:'The Handoff', when:'Friday night',
+    text:'Cal rolled his bike across the concrete and put the handlebars in his brother’s hands. “Seat’s an inch low for you,” he said. “Fix it in the morning.” Dex opened his mouth, then shut it. Cal went to bed early so he wouldn’t have to watch Dex ride it around the driveway.' },
+  '3:refuse': { ico:'✋', title:'Not This One', when:'Friday night',
+    text:'“Not this one,” Cal said, and wheeled his bike to the far side of the garage. “I’m racing tomorrow too.” Dex stared at him for a long time. Then he picked up the cracked frame and went outside, and Cal lay awake listening to him wrap it in tape in the dark.' },
+  '4:lend': { ico:'🏁', title:'The Final', when:'Saturday',
+    text:'Dex flew. On Cal’s bike he took the rock garden clean and the last jump high, and he crossed the line four seconds ahead of everyone: 2:37. A woman in a team jacket pressed a card into his hand. Cal watched from behind the fence at the bottom, where the spectators stood.' },
+  '4:refuse': { ico:'🏁', title:'The Final', when:'Saturday',
+    text:'Dex’s taped frame held for two turns. In the rock garden it gave way, and he went over the bars into the dirt. Cal, three riders back, saw him go down. He didn’t stop. He crossed the line in 2:39, the best run of his life, third place, and the medal was cold in his hand.' },
+  '5:lend': { ico:'🧊', title:'The Fridge', when:'Saturday night',
+    text:'That night their dad peeled the old tape off the fridge and wrote a new strip: 2:37. “That’s my boy,” he said, and squeezed Dex’s shoulder. Nobody said the word bike. Cal ate his dinner and didn’t say it either.' },
+  '5:refuse': { ico:'🧊', title:'The Fridge', when:'Saturday night',
+    text:'That night their dad didn’t write any tape. Dex sat at the table with a bandage on his arm, and Cal kept the bronze medal in his pocket so nobody would have to look at it. “You rode good,” Dex said, not looking up. It was the first time he had ever said it.' },
+  '6:lend:card': { ico:'✉️', title:'Under the Door', when:'Midnight',
+    text:'At midnight something slid under Cal’s door. It was the card from the woman in the team jacket. On the back, in Dex’s handwriting: It was your bike. Tell her the fast one is coming next year. Cal held it for a long time. Then he put it under his pillow.' },
+  '6:lend:ridge': { ico:'🌄', title:'Alone on the Ridge', when:'Sunday, 5 a.m.',
+    text:'At five the next morning Cal rode Dead Pine alone. For the first time there was no dust in front of him, only cold air and trees. At the bottom he checked his watch: 2:39. Faster than the old tape. He didn’t tell anyone. He rode home and made breakfast.' },
+  '6:refuse:card': { ico:'✉️', title:'Under the Door', when:'Midnight',
+    text:'At midnight a card slid under Cal’s door: a team scout’s, with a note in Dex’s handwriting. She asked about you. Said you ride smart. Cal turned the card over and over. He had won something today. It didn’t feel like winning.' },
+  '6:refuse:ridge': { ico:'🌄', title:'Both Bikes', when:'Sunday, 5 a.m.',
+    text:'At five the next morning Cal stood at the top of Dead Pine with both bikes, his and the taped one. He waited. After ten minutes Dex came up the trail on foot, holding his arm. Neither of them talked. Cal handed him the good bike, took the broken one, and they walked down together.' }
+};
+
+/* One theme per event x ending, plus a TOPIC decoy (topic vs theme is the
+   misconception this catches). Lengths deliberately matched. */
+const THEMES = {
+  'lend:card':    'Giving something up for someone doesn’t always mean losing it.',
+  'lend:ridge':   'You don’t need anyone else’s praise to know what you’re worth.',
+  'refuse:card':  'Winning for yourself can cost more than the prize is worth.',
+  'refuse:ridge': 'Even after people hurt each other, they can choose to carry the load together.',
+  'topic':        'Mountain biking is a risky sport that takes years of practice to master.'
+};
+/* Why each WRONG theme misses, for the cut on screen. Never states the answer. */
+function themeMiss(pick, cut){
+  const ev = cut.event, en = cut.ending;
+  if (pick === 'topic') return ['That’s the topic: what the story is about on the surface. A theme is what it says about <em>life</em>, about people in general.',
+                                'Finish this in your head: “This story shows that people who…”'];
+  const [pe, pn] = pick.split(':');
+  if (pe !== ev){
+    return ev === 'lend'
+      ? ['In this cut nobody races for himself: Cal hands his bike over in scene 3. That theme belongs to a different version of the story.', 'Look at what Cal does with his bike, then at the last scene.']
+      : ['In this cut Cal never gives up his bike. He keeps it and races. That theme needs a choice Cal doesn’t make here.', 'Look at scene 3 and at what happens to Dex in the race.'];
+  }
+  /* right event, wrong ending */
+  return en === 'card'
+    ? ['That fits most of the story, but the last scene changes things: someone <em>does</em> notice, and says so in writing.', 'Reread the very last scene. Who reaches out, and what do they say?']
+    : ['That fits the middle of the story, but the last scene goes somewhere else: nobody sends a card, and Cal tells no one.', 'Reread the very last scene. What does Cal do, and who is there?'];
+}
+
+const START = { event:'lend', ending:'card', order:'straight' };
+
+/* The three experiments: one switch each, applied in sequence. */
+const EXPS = [
+  { tag:'Experiment 1', title:'Swap the ending', knob:'ending', to:'ridge',
+    guess:'Only the last scene will change. What do you think that does?',
+    guesses:['It changes what the whole story means','It changes how the last page feels, and that’s all','Nothing important: it’s one scene out of six'],
+    ask:'theme', result:'One scene out of six, and the theme moved. <b>An ending isn’t just where a story stops: it’s where the story tells you what everything before it meant.</b>' },
+  { tag:'Experiment 2', title:'Change one event', knob:'event', to:'refuse',
+    guess:'Now Cal keeps his bike. Every scene after that has to change. What do you think happens to the meaning?',
+    guesses:['It changes what the whole story means','It changes what happens, but the meaning stays about the same','Nothing important: it’s still two brothers and a race'],
+    ask:'theme', result:'One choice in scene 3 knocked over every scene after it, like dominoes. <b>Plot is cause and effect: change one cause and the theme changes with it.</b>' },
+  { tag:'Experiment 3', title:'Change the order', knob:'order', to:'endfirst',
+    guess:'This time not one event changes. Same scenes, same words. Only the ORDER you read them in moves. What will change?',
+    guesses:['The theme will change','What I’m wondering about while I read will change','Nothing at all: same scenes, same story'],
+    ask:'wonder', result:'Same events, same theme. What changed is the <b>question you read with</b>. You stop asking “what will happen?” and start asking “how did it come to this?”, so small details turn into clues. <b>Structure controls suspense and what you notice.</b>' }
+];
+const WONDER = [
+  { id:'how',  text:'How did it end up like this? I’m reading to find out what went wrong.', ok:true },
+  { id:'what', text:'What will happen next? I have no idea how this one is going to end.',
+    miss:['You’ve already read the ending: it came first this time. That question is answered before scene 1.', 'You know where they end up. What are you hunting for instead?'] },
+  { id:'same', text:'Nothing changed: it reads exactly the same as it did the first time.',
+    miss:['Every word is the same, but try the first Dead Pine scene again. Does the tape on the fridge feel different now that you know where this goes?', 'Think about why the dust and the tape might matter now.'] },
+  { id:'who',  text:'Who is telling it? The narrator changed, so now it’s Cal’s side.',
+    miss:['Same narrator: it’s still told from outside, with “he” and “Cal”. Only the order moved.', 'If not the narrator, what changed about what you’re waiting for?'] }
+];
+
+/* ==================================================================
+   ENGINE — no story text below this line.
+   ================================================================== */
+const KNOBS = [
+  { key:'event',  name:'Event',  ico:'⚡', opts:EVENTS },
+  { key:'ending', name:'Ending', ico:'🎬', opts:ENDINGS },
+  { key:'order',  name:'Order',  ico:'🔀', opts:ORDERS }
+];
+const cuts = { s1:{...START}, s2:{...START}, s3:{...START} };
+const locks = { s1:{event:true, ending:true, order:true}, s2:{event:true, ending:true, order:true}, s3:{} };
+let s2live = null;   /* knob key the current experiment unlocks */
+
+function sceneKey(slot, cut){
+  if (slot <= 2) return String(slot);
+  if (slot <= 5) return slot + ':' + cut.event;
+  return '6:' + cut.event + ':' + cut.ending;
+}
+function orderOf(cut){ return ORDERS.find(o => o.id === cut.order); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderBooth(sid){
+  const host = document.getElementById('booth-' + sid);
+  const cut = cuts[sid];
+  host.innerHTML = '<p class="lab">🎛️ The booth — ' + esc(STORY) + '</p><div class="deck">' +
+    KNOBS.map(k => {
+      const locked = locks[sid][k.key] && !(sid === 's2' && s2live === k.key);
+      const live = sid === 's2' && s2live === k.key;
+      return '<div class="knob' + (locked ? ' locked' : '') + (live ? ' live' : '') + '"><p class="name"><span>' + k.ico + '</span>' + k.name + '</p><div class="seg">' +
+        k.opts.map(o => {
+          /* during an experiment only the target position of the live switch is clickable */
+          const off = locked || (live && o.id !== EXPS[expIdx].to && cut[k.key] !== o.id);
+          return '<button type="button" data-k="' + k.key + '" data-v="' + o.id + '" aria-pressed="' + (cut[k.key] === o.id) + '"' +
+            (off ? ' disabled' : '') + '>' + esc(o.label) + '</button>';
+        }).join('') + '</div></div>';
+    }).join('') + '</div>' + timelineSvg(cut) +
+    '<p class="cap">Top row: the order things <strong>happened</strong>. Bottom row: the order you <strong>read</strong> them. Crossed lines = the story jumps in time.</p>';
+  host.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => flip(sid, b.dataset.k, b.dataset.v)));
+}
+
+function timelineSvg(cut){
+  const seq = orderOf(cut).seq, W = 600, x = i => 110 + i * 91;
+  let s = '<div class="timeline"><svg viewBox="0 0 ' + W + ' 150" role="img" aria-label="Timeline: scenes in the order they happened, joined to the order they are told. Telling order: ' +
+          seq.map(n => SCENES[sceneKey(n, cut)].title).join(', ') + '.">';
+  s += '<text x="8" y="20" fill="var(--booth-soft)" font-size="12" font-family="inherit">HAPPENED</text>';
+  s += '<text x="8" y="146" fill="var(--booth-soft)" font-size="12" font-family="inherit">YOU READ IT</text>';
+  seq.forEach((slot, pos) => {
+    const jump = slot !== pos + 1;
+    s += '<line x1="' + x(slot - 1) + '" y1="44" x2="' + x(pos) + '" y2="108" stroke="' + (jump ? 'var(--neon)' : 'var(--neon-2)') +
+         '" stroke-width="' + (jump ? 3.5 : 2) + '" stroke-linecap="round" ' + (jump ? '' : 'stroke-dasharray="4 5"') + '/>';
+  });
+  for (let i = 0; i < 6; i++){
+    const sc = SCENES[sceneKey(i + 1, cut)], sc2 = SCENES[sceneKey(seq[i], cut)];
+    s += '<circle cx="' + x(i) + '" cy="34" r="15" fill="var(--booth)" stroke="var(--neon-2)" stroke-width="2"/>' +
+         '<text x="' + x(i) + '" y="40" text-anchor="middle" font-size="16">' + sc.ico + '</text>';
+    s += '<circle cx="' + x(i) + '" cy="118" r="15" fill="var(--booth)" stroke="var(--neon)" stroke-width="2"/>' +
+         '<text x="' + x(i) + '" y="124" text-anchor="middle" font-size="16">' + sc2.ico + '</text>';
+  }
+  return s + '</svg></div>';
+}
+
+function renderStory(sid, prev){
+  const cut = cuts[sid], ord = orderOf(cut);
+  const prevPos = prev ? orderOf(prev).seq : null;
+  const host = document.getElementById('story-' + sid);
+  host.innerHTML = '<h3>📖 ' + esc(STORY) + ' <span style="font-weight:400;color:var(--soft);font-size:.9rem">(' +
+    esc(ord.label.toLowerCase()) + ')</span></h3>' +
+    ord.seq.map((slot, pos) => {
+      const k = sceneKey(slot, cut), sc = SCENES[k];
+      let cls = '';
+      if (prev){
+        if (sceneKey(slot, prev) !== k) cls = ' changed';
+        else if (prevPos[pos] !== slot) cls = ' moved';
+      }
+      const jump = ord.jumps[slot] ? '<span class="jump">' + esc(ord.jumps[slot]) + '</span>' : '';
+      return '<div class="scene' + cls + '">' + jump + '<div class="head"><span class="ico" aria-hidden="true">' + sc.ico +
+        '</span><span class="ttl">' + esc(sc.title) + '</span><span class="when">' + esc(sc.when) + '</span></div><p>' + esc(sc.text) + '</p></div>';
+    }).join('');
+}
+
+function flip(sid, key, val){
+  if (cuts[sid][key] === val) return;
+  const prev = {...cuts[sid]};
+  cuts[sid][key] = val;
+  renderBooth(sid); renderStory(sid, prev);
+  if (sid === 's2') expFlipped(key, val);
+}
+
+/* ---------- picks (theme or wonder) with per-option feedback ---------- */
+function buildPicks(host, fbEl, items, onRight){
+  host.innerHTML = '';
+  let tries = 0;
+  shuffle(items).forEach(it => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = it.text;
+    b.addEventListener('click', () => {
+      tries++;
+      if (it.ok){
+        host.querySelectorAll('button').forEach(x => x.disabled = true);
+        b.classList.add('right');
+        fbEl.className = 'fb show good';
+        fbEl.innerHTML = '<span class="fb-head">✓ That’s it.</span>' + (it.why || '');
+        onRight(it, tries);
+      } else {
+        b.classList.add('miss');
+        fbEl.className = 'fb show hint';
+        fbEl.innerHTML = '<span class="fb-head">Not this one, and here’s why.</span>' + it.miss[0] +
+          '<br><strong>Hint:</strong> ' + it.miss[1];
+      }
+    });
+    host.appendChild(b);
+  });
+}
+function themeItems(cut){
+  const right = cut.event + ':' + cut.ending;
+  return Object.keys(THEMES).map(k => k === right
+    ? { id:k, text:THEMES[k], ok:true }
+    : { id:k, text:THEMES[k], miss:themeMiss(k, cut) });
+}
+
+/* ---------- stage 1 ---------- */
+const evidence = { s1:'', s2:[] };
+function initS1(){
+  renderBooth('s1'); renderStory('s1');
+  buildPicks(document.getElementById('picks-s1'), document.getElementById('fb-s1'), themeItems(cuts.s1),
+    (it, tries) => {
+      LL.summary.s1 = 'theme found in ' + tries + (tries === 1 ? ' try' : ' tries');
+      LL.extra.s1 = 'Original cut (start to finish, Cal lends the bike, Ending A).\nTheme picked: ' + it.text +
+                    '\nFound in ' + tries + (tries === 1 ? ' try.' : ' tries.');
+      document.getElementById('s1next').style.display = 'flex';
+    });
+}
+
+/* ---------- stage 2: experiments ---------- */
+let expIdx = 0, expGuess = null;
+function initS2(){
+  renderBooth('s2'); renderStory('s2'); showExp();
+}
+function showExp(){
+  const e = EXPS[expIdx], host = document.getElementById('exps');
+  expGuess = null; s2live = null; renderBooth('s2');
+  const card = document.createElement('div');
+  card.className = 'exp'; card.id = 'exp' + expIdx;
+  card.style.borderColor = 'var(--accent)';
+  card.innerHTML = '<span class="tag">' + e.tag + ' of ' + EXPS.length + '</span><h3>' + esc(e.title) + '</h3>' +
+    '<p class="step">1. Guess first.</p><p style="margin:0">' + esc(e.guess) + '</p>' +
+    '<div class="picks" id="guess' + expIdx + '"></div>' +
+    '<p class="step" id="flipstep' + expIdx + '" style="opacity:.45">2. Flip the glowing <strong>' + KNOBS.find(k => k.key === e.knob).name +
+    '</strong> switch in the booth just below, then reread the scenes that light up.</p>' +
+    '<div id="obs' + expIdx + '" style="display:none"><p class="step">3. What happened?</p><p style="margin:0" id="obsq' + expIdx + '"></p>' +
+    '<div class="picks" id="obsp' + expIdx + '"></div><div class="fb" id="obsfb' + expIdx + '" role="status" aria-live="polite"></div>' +
+    '<div class="result" id="res' + expIdx + '">' + e.result + '</div>' +
+    '<div class="row" id="expnext' + expIdx + '" style="display:none"><button type="button" class="btn">' +
+    (expIdx < EXPS.length - 1 ? 'Next experiment →' : 'Write it down →') + '</button></div></div>';
+  host.appendChild(card);
+  const gHost = card.querySelector('#guess' + expIdx);
+  e.guesses.forEach((g, i) => {   /* a hypothesis has no right answer: authored order is fine, nothing to give away */
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = g;
+    b.addEventListener('click', () => {
+      if (expGuess !== null) return;
+      expGuess = g; b.classList.add('chosen');
+      gHost.querySelectorAll('button').forEach(x => x.disabled = true);
+      card.querySelector('#flipstep' + expIdx).style.opacity = 1;
+      s2live = e.knob; renderBooth('s2');
+    });
+    gHost.appendChild(b);
+  });
+  card.querySelector('#expnext' + expIdx + ' button').addEventListener('click', ev => {
+    ev.target.disabled = true;
+    locks.s2[e.knob] = true; s2live = null;
+    /* collapse the finished experiment to one line so the booth stays close */
+    card.innerHTML = '<span class="tag">✓ ' + e.tag + ' — ' + esc(e.title) + '</span>';
+    card.style.padding = '.45rem 1rem';
+    if (expIdx < EXPS.length - 1){ expIdx++; showExp(); }
+    else {
+      renderBooth('s2');
+      const w = document.getElementById('s2write'); w.style.display = 'block';
+      document.getElementById('story-s2').querySelectorAll('.scene').forEach(x => x.classList.remove('changed','moved'));
+      w.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+  });
+}
+function expFlipped(key, val){
+  const e = EXPS[expIdx];
+  if (key !== e.knob || val !== e.to) return;
+  s2live = null; renderBooth('s2');
+  const obs = document.getElementById('obs' + expIdx); obs.style.display = 'block';
+  const q = document.getElementById('obsq' + expIdx);
+  const items = e.ask === 'theme' ? themeItems(cuts.s2) : WONDER;
+  q.innerHTML = e.ask === 'theme' ? 'Read the lit-up scenes. <strong>What is the story saying about life now?</strong>'
+                                  : 'Read it again in this order. <strong>While you read, what are you wondering about now?</strong>';
+  const i = expIdx;
+  buildPicks(document.getElementById('obsp' + i), document.getElementById('obsfb' + i), items, (it, tries) => {
+    document.getElementById('res' + i).classList.add('show');
+    document.getElementById('expnext' + i).style.display = 'flex';
+    evidence.s2[i] = e.tag + ' (' + e.title.toLowerCase() + '): guessed “' + expGuess + '”. Result: ' + it.text +
+                     ' (' + tries + (tries === 1 ? ' try)' : ' tries)');
+    LL.extra.s2 = evidence.s2.join('\n');
+    LL.summary.s2 = evidence.s2.length + ' of ' + EXPS.length + ' experiments run';
+  });
+}
+
+/* ---------- stage 3 ---------- */
+function cutEvidence(){
+  const c = cuts.s3;
+  const lab = (arr, id) => arr.find(o => o.id === id).label;
+  return 'Director’s cut: ' + lab(EVENTS, c.event) + ' · ' + lab(ENDINGS, c.ending) + ' · ' + lab(ORDERS, c.order) + '.';
+}
+function initS3(){ renderBooth('s3'); renderStory('s3'); }
+
+/* Content sanity check: every scene key the switches can reach exists. */
+(function(){
+  EVENTS.forEach(ev => ENDINGS.forEach(en => {
+    const cut = {event:ev.id, ending:en.id, order:'straight'};
+    for (let s = 1; s <= 6; s++) if (!SCENES[sceneKey(s, cut)]) console.warn('Remix Booth: missing scene', sceneKey(s, cut));
+    if (!THEMES[ev.id + ':' + en.id]) console.warn('Remix Booth: missing theme', ev.id + ':' + en.id);
+  }));
+})();
+
+initS1(); initS2(); initS3();
+
+/* ---------------- evidence assembly ---------------- */
+function buildPlain(){
+  const parts = ORDER.filter(id => LL.done.has(id)).map(id =>
+    '── ' + document.getElementById(id).dataset.title.toUpperCase() + ' ──\n' + LL.collect(id).join('\n\n'));
+  return ACTIVITY_TITLE + '\n' + '='.repeat(ACTIVITY_TITLE.length) + '\n' +
+         'Completed ' + LL.done.size + ' of ' + ORDER.length + ' parts.\n\n' + parts.join('\n\n') + '\n';
+}
+function buildHtml(){
+  const parts = ORDER.filter(id => LL.done.has(id)).map(id => {
+    const body = LL.collect(id).map(block => {
+      const [q, ...rest] = block.split('\n'); const a = rest.join('\n');
+      return a ? '<p style="margin:0 0 0.25rem;"><strong>'+esc(q)+'</strong></p>' +
+                 '<p style="margin:0 0 1rem;padding-left:1rem;border-left:3px solid #b9c4cc;">'+esc(a).replace(/\n/g,'<br>')+'</p>'
+               : '<p style="margin:0 0 1rem;">'+esc(q)+'</p>';
+    }).join('');
+    return '<h4 style="margin:1rem 0 0.5rem;color:#2f6f8f;">'+esc(document.getElementById(id).dataset.title)+'</h4>'+body;
+  });
+  return '<h3 style="margin:0 0 0.25rem;">'+esc(ACTIVITY_TITLE)+'</h3>'+
+         '<p style="margin:0 0 1rem;color:#555a63;font-size:0.95rem;">Completed '+LL.done.size+' of '+ORDER.length+' parts.</p>'+parts.join('');
+}
+function copyFeedback(kind, head, body){
+  const box = document.getElementById('copyFb');
+  box.className = 'fb show ' + kind;
+  box.innerHTML = '<span class="fb-head">' + head + '</span>' + body;
+}
+document.getElementById('copyAll').addEventListener('click', async () => {
+  const plain = buildPlain();
+  document.getElementById('previewText').value = plain;
+  const blanks = ORDER.reduce((n,id) => n + (LL.done.has(id) ? LL.collect(id).filter(b => b.includes('(not answered)')).length : 0), 0);
+  let ok = false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([buildHtml()],{type:'text/html'}),
+        'text/plain':new Blob([plain],{type:'text/plain'})
+      })]); ok = true;
+    } else if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(plain); ok = true;
+    }
+  }catch(e){ ok = false; }
+  if(!ok){
+    try{
+      const ta = document.getElementById('previewText');
+      document.getElementById('preview').classList.add('show');
+      ta.focus(); ta.select(); ok = document.execCommand('copy');
+    }catch(e){ ok = false; }
+  }
+  if(ok){
+    copyFeedback('good','✓ Copied.',
+      'Go to your Canvas assignment and click <strong>Text Submission</strong>, then click in the box and paste (Ctrl+V). Then Submit.' +
+      (blanks ? '<br><br><strong>Heads up:</strong> '+blanks+' question'+(blanks>1?'s were':' was')+' left blank.' : ''));
+  } else {
+    document.getElementById('preview').classList.add('show');
+    copyFeedback('hint','Copy it by hand — takes two seconds.',
+      'Your work is in the box below. Click in it, press <strong>Ctrl+A</strong> to select all, then <strong>Ctrl+C</strong> to copy.');
+  }
+});
+document.getElementById('showPrev').addEventListener('click', () => {
+  document.getElementById('previewText').value = buildPlain();
+  document.getElementById('preview').classList.toggle('show');
+});
+</script>
+<script src="../assets/student.js"></script>
+</body>
+</html>

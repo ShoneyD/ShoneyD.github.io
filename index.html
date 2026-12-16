@@ -1174,6 +1174,26 @@ const ITEMS = [
   },
   {
     type: 'lesson',
+    id:   'ENG11A-L10',
+    course: 'English 11A',
+    file: 'lessons/english-11a/ENG11A-L10-flip-the-switch.html',
+    updated: '2026-12-16',
+    title: '🎛️ Flip the Switch',
+    tag: 'lesson (lab)',
+    desc: 'Analyze how plot development and narrative structure shape meaning and theme, alongside The Grapes of Wrath ch. 5. Lab shape: two kinds of switch (plot: an event, the ending; structure: order, chapter breaks), time-jump signals tapped in an original opening, then The Remix Booth (flip an event, an ending and the telling order of an original story and watch the theme move). Guided Practice asks why Steinbeck puts the ch. 5 tractors chapter between Tom walking home and Tom getting home: a one-family / thousands-of-families scale, the swap test out loud, a prediction, and a judge between two explanations. Independent Mastery is a structure paragraph through three doors (the ch. 3 turtle, ch. 5, or any story he knows) with commit-then-compare; homework reads ch. 6 (and 7 if he can).',
+    skills: 'Plot development \u00b7 narrative structure \u00b7 intercalary chapters \u00b7 suspense and dread \u00b7 theme \u00b7 the swap test \u00b7 The Grapes of Wrath',
+    note: 'Course Lesson 9/20. Grapes is in copyright, so nothing is printed; he reads ch. 5 from his own copy (12-min block mid-lesson). Remix Booth is a new hub activity (engine: remix) with an original story. Puzzle: assets/puzzles/grapes-ch5-tractor.jpg (gpt-image-2.5-sunburst). Warm-up retrieves L08 (setting levers), hand-written. 15 answer boxes. Types: select, mark, textarea, scale, text (said), judge, check.',
+    height: 1700,
+    parts: [
+      { key: 'intro', label: '⭐🎛️ Introduce the Concept: Previously on… + two kinds of switch' },
+      { file: 'activities/remix-booth.html', label: '⭐🎚️ Introduce the Concept: The Remix Booth', height: 1500 },
+      { key: 'guided', label: '⭐🚜 Guided Practice: Why is chapter 5 HERE?' },
+      { key: 'mastery', label: '✏️🔀 Independent Mastery: Start: your structure paragraph' },
+      { key: 'homework', label: '✏️📖 Homework: Read on, catch one choice' }
+    ]
+  },
+  {
+    type: 'lesson',
     id:   'ENG11A-L08',
     course: 'English 11A',
     file: 'lessons/english-11a/ENG11A-L08-the-place-is-a-character.html',
@@ -1479,6 +1499,18 @@ const ITEMS = [
   {
     type: 'activity',
     course: 'English',
+    file: 'activities/remix-booth.html',
+    engine: 'remix', variant: 'second-place-brothers', version: 1, updated: '2026-12-16',
+    title: 'The Remix Booth',
+    tag: 'flip the switches',
+    desc: 'A six-scene original story (two brothers, a cracked bike, a state downhill final) in a mixing-booth: three switches change one EVENT (Cal lends his bike or keeps it), the ENDING (a card under the door or five a.m. on the ridge) and the telling ORDER (start to finish, start at the end, drop in mid-race). The story re-renders live with changed scenes glowing and moved scenes tagged, and a two-row timeline shows story time against telling order with crossed lines for every jump. Part 1: read the original cut and pick its theme. Part 2: three experiments, each guess first, flip, then name the new theme (or, for order, what you are wondering about now). Part 3: build a director\u2019s cut with every switch unlocked and write what it means now.',
+    skills: 'Plot development \u00b7 narrative structure \u00b7 cause and effect \u00b7 endings and theme \u00b7 chronological order, frame, in medias res, flashback \u00b7 suspense vs. dramatic irony \u00b7 topic vs. theme \u00b7 grades 9\u201312',
+    note: 'New engine: nothing on the hub changed a story\u2019s structure and showed the meaning move. Content-swappable: STORY, EVENTS, ENDINGS, ORDERS (telling-order presets with jump labels), SCENES (keyed slot / slot:event / 6:event:ending), THEMES (one per event x ending plus a topic decoy), themeMiss(), START, EXPS and WONDER at the top of the second script; a console check warns on any unreachable scene or missing theme. Theme picks shuffle; each wrong pick says why it misses for the cut on screen and hints without giving the answer. Hypotheses have no right answer and keep authored order. During an experiment only the target position of the live switch is clickable. Writing: Q1 (after the experiments) and Q2\u2013Q3 (director\u2019s cut); the cut\u2019s switch settings go into the evidence. Story is original (no copyright). About 10\u201312 minutes. First used: ENG11A-L10 (Grapes of Wrath structure lesson).',
+    height: 1500
+  },
+  {
+    type: 'activity',
+    course: 'English',
     file: 'activities/the-signal.html',
     engine: 'chain', variant: 'figurative-tone-theme', version: 1, updated: '2026-12-02',
     title: 'The Signal',
@@ -1715,6 +1747,54 @@ const ITEMS = [
       { key: 'homework', label: '✏️🚲 Homework: Three lines, started together' },
       { file: 'resources/korean-journal-places.html', label: '✏️🗺️ Homework: Finish Journal Week: Places', height: 2050 }
     ]
+  },
+
+  {
+    type: 'lesson',
+    id:   'KOR1B-L07',
+    course: 'Korean 1B',
+    file: 'lessons/korean-1b/KOR1B-L07-yesterday-today-tomorrow.html',
+    updated: '2026-12-16',
+    title: '🏎️ Yesterday, Today, Tomorrow: three times and ㄹ 거예요',
+    tag: 'lesson',
+    desc: 'Canvas Lesson 7/20, lab shape, F1 race-weekend frame (practice yesterday, resting now, race tomorrow). Intro: a Unit 4 retrieval warm-up (다녀요 + 로/으로), then 15 activity verbs in three times on a timeline, and the future -(으)ㄹ 거예요 by last sound (vowel + ㄹ, consonant + 을, ㄹ stem adds nothing, 듣다 → 들을), with a hand-gesture live step. Guided: Hangul Sprint (timed typing) and Race Weekend. Mastery, cold: mark the three future verbs in a team radio, fix two wrong-time sentences, judge 놀을 vs 놀 거예요, then her own yesterday / now / tomorrow with a model to compare. Homework: the three lines again with one word changed, a question in the future, and a daily Sprint lap + three paper-journal lines.',
+    skills: 'Korean future -(으)ㄹ 거예요 · past / present / future · 15 activity verbs · ㄹ-stem 놀다 · irregular 듣다 · time words 어제 지금 내일 · Hangul reading and typing speed · polite -요 only',
+    note: 'New words: 자다, 일어나다, 공부하다, 운동하다, 요리하다, 게임하다, 읽다, 쓰다, 그리다, 사다, 배우다, 놀다, 쉬다, 타다, 듣다 (plus glossed 연습하다, 레이스, 전에, 후에, 주말, 뭐). Traps: 가을 거예요, 놀을 거예요, 듣을 거예요. Puzzle art: assets/puzzles/race-weekend-three-days.jpg (GPT image, sunburst).',
+    height: 1900,
+    parts: [
+      { key: 'intro', label: '⭐⏩ Introduce the Concept: Warm-up, then three times and ㄹ 거예요' },
+      { file: 'activities/hangul-sprint.html', label: '⭐⚡ Guided Practice: Hangul Sprint', height: 1400 },
+      { file: 'activities/race-weekend.html', label: '⭐🏎️ Guided Practice: Race Weekend', height: 2400 },
+      { key: 'mastery', label: '✏️🧪 Independent Mastery: Lab trials: fix the timeline' },
+      { key: 'homework', label: '✏️📓 Homework: Your three days, again' },
+      { file: 'activities/hangul-sprint.html', label: '✏️⚡ Homework: Hangul Sprint, one lap a day', height: 1400 }
+    ]
+  },
+
+  {
+    type: 'activity',
+    course: 'Korean 1B',
+    file: 'activities/hangul-sprint.html',
+    engine: 'sprint', variant: 'hangul-typing', version: 2, updated: '2026-12-16',
+    title: '⚡ Hangul Sprint',
+    tag: 'timed typing sprint',
+    desc: 'About a minute a round: a Korean word flashes and hides (👀 read lane) or a voice says it (👂 hear lane), and the student types it. Right answers make the flash shorter, misses come back round, and a personal best is kept per deck and lane. Ends with tick rows, the ones that got away (with what was typed), and two short written answers.',
+    skills: 'Hangul reading speed · typing Hangul · dictation · retrieval · Korean vocabulary · warm-up or daily homework',
+    note: 'Rejigger of Sixty Seconds (sprint engine), version 2 because the answer is typed, not tapped. Meant to be reused every week: four decks in DECKS at the top (1B L07 activity verbs, 1B Unit 4 places and transport, 1A words, short questions); add a deck and the picker builds itself. Answers ignore spaces and punctuation. Audio: assets/hangul-sprint/voice (ElevenLabs, manifest scripts/voice/hangul-sprint.json); add clips for a new deck and rebuild. Best scores live in localStorage only.',
+    height: 1400
+  },
+
+  {
+    type: 'activity',
+    course: 'Korean 1B',
+    file: 'activities/race-weekend.html',
+    engine: 'particles', variant: 'three-times', version: 4, updated: '2026-12-16',
+    title: '🏎️ Race Weekend',
+    tag: 'pictures, flip cards, machine, radio',
+    desc: 'An F1 weekend in three times. Part 1: 15 activity verbs from emoji. Part 2: flip cards showing each verb yesterday / now / tomorrow with audio, then a quick check sorting 12 forms by time. Part 3: 12 English sentences with a time strip; pick the Korean, with traps for 가을/놀을/듣을 and the wrong time (per-pick hints, never the answer). Part 4: team radio, answering as the driver Jiho from his schedule in all three times.',
+    skills: 'Korean future -(으)ㄹ 거예요 · past / present / future · activity verbs · ㄹ-stem and 듣다 · listening',
+    note: 'Rejigger of How Often? (particles engine): Part 1 skips the 네/아니요 trap when content.case is absent; Part 2 cards use emoji (no image files) and the quick check is new; Part 3 adds vis "tl:past|now|future:<emoji>". All content in the JSON block id="content". Audio: assets/race-weekend/voice (manifest scripts/voice/race-weekend.json).',
+    height: 2400
   },
 
   {

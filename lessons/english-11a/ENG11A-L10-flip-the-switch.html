@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG11A-L10 · Flip the Switch</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG11A-L10</p>
+  <h1 id="pagetitle">English 11A · Lesson 10</h1>
+  <p class="sub" id="pagesub">Flip the Switch.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i0" data-title="Previously on…">
+    <button class="donebar" onclick="LL.toggle('i0')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Previously on…</strong>
+      <span class="sum" id="sum-i0"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Previously on…</h2>
+
+      <p>Quick check on last lesson. <strong>No looking back</strong>: pulling it out of memory is the whole point.</p>
+
+      <p>From <strong>The Place Is a Character</strong> (2026-12-09): <em>At Manzanar the dust gets into everything. Mama can't keep a clean home there, and little by little she stops trying.</em></p>
+
+      <p class="q"><strong>Q0a.</strong> Which lever is the setting pulling there?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q0a. Which lever is the setting pulling there?" data-right="mfvvmx">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="Events: the place makes something happen">Events: the place makes something happen</option>
+          <option value="Mood: the place sets the reader&#x27;s feeling">Mood: the place sets the reader&#x27;s feeling</option>
+          <option value="Tone: the writer&#x27;s attitude to the place">Tone: the writer&#x27;s attitude to the place</option>
+          <option value="Character: the place is changing a person">Character: the place is changing a person</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q0a. Which lever is the setting pulling there? — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="Mood: the place sets the reader&#x27;s feeling" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good instinct: dust does feel gloomy. But look at who the sentence is about and what happens to her.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Who is different at the end of the sentence than at the start?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Events: the place makes something happen" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Close: something does happen. But it isn't one event; it's a slow change in a person.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Is this one moment, or a person changing over time?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="Tone: the writer&#x27;s attitude to the place" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Tone is the writer's attitude, and nothing here tells us how the writer feels.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look at Mama, not the writer.</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p class="q"><strong>Q0b.</strong> Why that lever? One sentence.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; It's ___ because Mama ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q0b. Why that lever? One sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick and one "why" sentence, from memory.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i0')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i1" data-title="Two kinds of switch">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Two kinds of switch</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Two kinds of switch</h2>
+
+      <p>A story has <strong>two kinds of switch</strong>. A <strong>plot switch</strong> changes <em>what happens</em>. A <strong>structure switch</strong> keeps every event and changes <em>the order you find out</em>.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 170" role="img" aria-labelledby="swT swD" style="max-width:100%;height:auto">
+  <title id="swT">Two kinds of switch</title>
+  <desc id="swD">Left panel, plot switches: an event and the ending, which change what happens. Right panel, structure switches: order and chapter breaks, which change when you find out.</desc>
+  <g font-family="inherit" text-anchor="middle">
+    <rect x="10" y="10" width="300" height="150" rx="12" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="3"/>
+    <text x="160" y="42" font-size="18" font-weight="bold" fill="var(--ink)">⚡ Plot switches</text>
+    <text x="160" y="72" font-size="15" fill="var(--ink)">an event · the ending</text>
+    <text x="160" y="104" font-size="14" fill="var(--soft)">change WHAT happens</text>
+    <text x="160" y="134" font-size="20" fill="var(--ink)">cause → effect → effect 💥</text>
+    <rect x="330" y="10" width="300" height="150" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="480" y="42" font-size="18" font-weight="bold" fill="var(--ink)">🔀 Structure switches</text>
+    <text x="480" y="72" font-size="15" fill="var(--ink)">order · chapter breaks</text>
+    <text x="480" y="104" font-size="14" fill="var(--soft)">change WHEN you find out</text>
+    <text x="480" y="134" font-size="20" fill="var(--ink)">1 2 3 4 → 4 1 2 3</text>
+  </g>
+</svg>
+      <figcaption>Plot switches knock over dominoes. Structure switches reshuffle the same cards.</figcaption>
+      </figure>
+
+      <p>Writers leave signals when they jump in time. Read this opening (it's the start of the story you'll remix next), then tap the <strong>three</strong> words that tell you the story is <strong>not</strong> being told start to finish.</p>
+
+      <p class="q"><strong>Q1.</strong> Tap three words that signal a jump in time.</p>
+      <div class="abox ty-box" data-ty-box="mark" data-cfg="{&quot;pick&quot;: 3}"><p class="lab">Tap 3 words</p>
+        <div class="ty-passage"><span class="ty-u" data-i="1">By</span> <span class="ty-u" data-i="2">the</span> <span class="ty-u" data-i="3">time</span> <span class="ty-u" data-i="4">anyone</span> <span class="ty-u" data-i="5">reached</span> <span class="ty-u" data-i="6">the</span> <span class="ty-u" data-i="7">top</span> <span class="ty-u" data-i="8">of</span> <span class="ty-u" data-i="9">Dead</span> <span class="ty-u" data-i="10">Pine</span> <span class="ty-u" data-i="11">Ridge,</span> <span class="ty-u" data-i="12">it</span> <span class="ty-u" data-i="13">was</span> <span class="ty-u" data-i="14">already</span> <span class="ty-u" data-i="15">over.</span><br><span class="ty-u" data-i="16">Nobody</span> <span class="ty-u" data-i="17">in</span> <span class="ty-u" data-i="18">the</span> <span class="ty-u" data-i="19">family</span> <span class="ty-u" data-i="20">would</span> <span class="ty-u" data-i="21">talk</span> <span class="ty-u" data-i="22">about</span> <span class="ty-u" data-i="23">that</span> <span class="ty-u" data-i="24">Saturday</span> <span class="ty-u" data-i="25">for</span> <span class="ty-u" data-i="26">years.</span><br><span class="ty-u" data-i="27">But</span> <span class="ty-u" data-i="28">three</span> <span class="ty-u" data-i="29">days</span> <span class="ty-u" data-i="30">earlier,</span> <span class="ty-u" data-i="31">the</span> <span class="ty-u" data-i="32">brothers</span> <span class="ty-u" data-i="33">were</span> <span class="ty-u" data-i="34">still</span> <span class="ty-u" data-i="35">riding</span> <span class="ty-u" data-i="36">together</span> <span class="ty-u" data-i="37">every</span> <span class="ty-u" data-i="38">morning</span> <span class="ty-u" data-i="39">at</span> <span class="ty-u" data-i="40">five.</span></div>
+        <textarea class="ty-hide" data-ty="mark" data-q="Q1. Tap three words that signal a jump in time." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q2.</strong> This opening starts at the end. What does that make you wonder about as you keep reading?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because I already know ___, I'm reading to find out ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. This opening starts at the end. What does that make you wonder about as you keep reading?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three time-jump words tapped and one sentence on what they do to you as a reader.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== GUIDED PRACTICE ===================== -->
+  <p class="partsep" data-partsep="guided">Guided Practice</p>
+
+  <section class="stage" data-part="guided" id="g1" data-title="Why is chapter 5 HERE?">
+    <button class="donebar" onclick="LL.toggle('g1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Why is chapter 5 HERE?</strong>
+      <span class="sum" id="sum-g1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Why is chapter 5 HERE?</h2>
+
+      <p>Chapter 4 ended with Tom and Casy <strong>walking toward the Joad farm</strong>. Then Steinbeck stops. Chapter 5 leaves them completely, and you just read what it shows instead.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 150" role="img" aria-labelledby="chT chD" style="max-width:100%;height:auto">
+  <title id="chT">Grapes of Wrath, chapters 1 to 6</title>
+  <desc id="chD">Six chapter tiles in a row. Chapters 1, 3 and 5 are big-picture chapters: the dust, the turtle, the banks and tractors. Chapters 2 and 4 follow Tom Joad. Chapter 6 is marked with a question mark: Tom arrives home, not read yet. An arrow shows chapter 5 interrupting just before Tom gets home.</desc>
+  <g font-family="inherit" text-anchor="middle">
+    <rect x="10"  y="30" width="95" height="80" rx="10" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="57" y="62" font-size="22">🌪️</text><text x="57" y="92" font-size="13" fill="var(--ink)">1 · dust</text>
+    <rect x="115" y="30" width="95" height="80" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="162" y="62" font-size="22">🚚</text><text x="162" y="92" font-size="13" fill="var(--ink)">2 · Tom</text>
+    <rect x="220" y="30" width="95" height="80" rx="10" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="2"/>
+    <text x="267" y="62" font-size="22">🐢</text><text x="267" y="92" font-size="13" fill="var(--ink)">3 · turtle</text>
+    <rect x="325" y="30" width="95" height="80" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="372" y="62" font-size="22">🚶</text><text x="372" y="92" font-size="13" fill="var(--ink)">4 · Casy</text>
+    <rect x="430" y="30" width="95" height="80" rx="10" fill="var(--warn-soft)" stroke="var(--gold)" stroke-width="4"/>
+    <text x="477" y="62" font-size="22">🚜</text><text x="477" y="92" font-size="13" font-weight="bold" fill="var(--ink)">5 · tractors</text>
+    <rect x="535" y="30" width="95" height="80" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="582" y="62" font-size="22">❓</text><text x="582" y="92" font-size="13" fill="var(--ink)">6 · home?</text>
+    <text x="320" y="140" font-size="13" fill="var(--soft)">gold = the big picture · blue = the Joads</text>
+    <text x="320" y="20" font-size="13" fill="var(--soft)">Steinbeck cuts away right before Tom gets home ↓</text>
+  </g>
+</svg>
+      <figcaption>Gold chapters leave the Joads for the big picture. Blue chapters follow them. Chapter 5 cuts in at the last possible moment.</figcaption>
+      </figure>
+
+      <p>First, who is chapter 5 really about? Put the dot where you think it belongs.</p>
+
+      <p class="q"><strong>Q3.</strong> Chapter 5 is mostly about…</p>
+      <div class="abox ty-box" data-ty-box="scale" data-cfg="{&quot;ends&quot;: [&quot;one family&quot;, &quot;thousands of families&quot;], &quot;steps&quot;: 7}"><p class="lab">Where do you stand?</p>
+        <div class="ty-scale unset"><div class="ty-ends"><span>one family</span><span>thousands of families</span></div><input type="range" min="1" max="7" step="1" value="4" data-own-save aria-label="one family to thousands of families"><div class="ty-ticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div><p class="ty-now"></p></div>
+        <textarea class="ty-hide" data-ty="scale" data-q="Q3. Chapter 5 is mostly about…" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q4.</strong> What in chapter 5 made you put the dot there? Name one thing that happens or one person (or thing) in it.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I put it there because in chapter 5 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q4. What in chapter 5 made you put the dot there? Name one thing that happens or one person (or thing) in it." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p><strong>The swap test, out loud.</strong> Mr. Hill reads you the end of chapter 4 and then skips straight to "chapter 6." Tell him what the book just lost. What do we NOT know, and what don't we feel?</p>
+      </div>
+
+      <p class="q"><strong>Q5.</strong> Swap test said out loud?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q5. Swap test said out loud?" data-said placeholder="Type here…"></div>
+
+      <p>Now use the structure. You know something Tom doesn't.</p>
+
+      <p class="q"><strong>Q6.</strong> Predict: when Tom and Casy reach the Joad farm in chapter 6, what will they find? Use chapter 5.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I think they'll find ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q6. Predict: when Tom and Casy reach the Joad farm in chapter 6, what will they find? Use chapter 5." data-name="prediction" placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q7.</strong> Why did Steinbeck put chapter 5 right here, between Tom walking home and Tom getting home? Pick the stronger explanation.</p>
+      <div class="abox ty-box" data-ty-box="judge"><p class="lab">Pick the stronger one</p>
+        <div class="ty-judge">
+          <div class="ty-card" data-v="A"><span class="ty-lab">Version A</span><p>To slow the story down and give the reader a break from Tom and Casy's long walk, so the walk home feels longer and more tiring.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+          <div class="ty-card" data-v="B"><span class="ty-lab">Version B</span><p>So the reader learns what is happening to families like the Joads before Tom does, and starts to dread what he will find.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+        </div>
+        <textarea class="ty-hide" data-ty="judge" data-q="Q7. Why did Steinbeck put chapter 5 right here, between Tom walking home and Tom getting home? Pick the stronger explanation." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q8.</strong> What does the stronger explanation see that the other one misses? Two sentences.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="prediction"><p class="lab">Your prediction from class</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The stronger one sees that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. What does the stronger explanation see that the other one misses? Two sentences." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>A dot placed with one reason, the swap test said out loud, a prediction, and one pick with two sentences on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('g1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Your structure paragraph">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your structure paragraph</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your structure paragraph</h2>
+
+      <p>Three doors. <strong>All of them are full credit.</strong></p>
+
+      <p><strong>Door A · The turtle.</strong> Chapter 3 sits between Tom leaving prison and Tom meeting Casy. <strong>Door B · The tractors.</strong> Chapter 5 sits between Tom walking home and Tom getting home. <strong>Door C · Your pick:</strong> a movie, show or game you know that starts at the end, jumps back in time, or saves a big reveal for last.</p>
+
+      <p><strong>Done looks like:</strong> 5–7 sentences: (1) the choice, (2) what it does to you as a reader, (3) what it makes the story say about life.</p>
+
+      <p class="q"><strong>Q9.</strong> Your structure paragraph: the choice → what it does → what it means.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In ___, the writer puts ___ right ___. Because of where it sits, the reader ___. This makes the story say that ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Your structure paragraph: the choice → what it does → what it means." data-name="para" placeholder="5–7 sentences. Say it out loud first if that&#x27;s easier. Spelling doesn&#x27;t count." rows="3"></textarea>
+        <div class="ty-self" data-self="1020y3e"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>I named one specific structural choice</span></label><label><input type="checkbox" data-own-save> <span>I said what it does to the reader</span></label><label><input type="checkbox" data-own-save> <span>I wrote the meaning as a sentence about life</span></label><label><input type="checkbox" data-own-save> <span>I used one detail from the story</span></label><p class="ty-all"></p></div></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>Steinbeck puts the turtle chapter between Tom getting out of prison and Tom meeting Casy. The turtle keeps crawling southwest no matter what knocks it over, and in the next chapter Tom picks up that same turtle on his walk home. Because it sits right there, the reader sees the turtle as a picture of the Joads before we meet the family. The placement makes the book say that ordinary people keep going even when the world keeps flipping them over.</p></div>
+      </div>
+
+      <p>Compare yours with the model (it unlocks once you've written yours). The model is one way, not the right way.</p>
+
+      <p class="q"><strong>Q10.</strong> Add or change ONE sentence in your paragraph to make the "what it means" part stronger. Write the new sentence.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="para"><p class="lab">Your structure paragraph</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My new sentence: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Add or change ONE sentence in your paragraph to make the &quot;what it means&quot; part stronger. Write the new sentence." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Q9 is 5–7 sentences: the choice named (where it sits or what order it uses), what it does to the reader, and what it shows about the book's meaning. Q10 adds or changes one sentence.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Read on, catch one choice">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Read on, catch one choice</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Read on, catch one choice</h2>
+
+      <p><strong>Read chapter 6</strong> of <em>The Grapes of Wrath</em>. If you have time and energy, <strong>read chapter 7 too</strong>. One chapter or two: both count.</p>
+
+      <p class="q"><strong>Q11.</strong> Pick one structural choice in what you read (where a chapter starts or stops, a chapter that leaves the Joads, a jump in time, a story someone tells inside the story). What does it do to you as a reader, and what does it make the book say? Three sentences.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; In chapter ___, Steinbeck ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. Pick one structural choice in what you read (where a chapter starts or stops, a chapter that leaves the Joads, a jump in time, a story someone tells inside the story). What does it do to you as a reader, and what does it make the book say? Three sentences." data-seed="prediction | para" placeholder="Three sentences. Start with whether your prediction came true. Chapter 7 is a big-picture chapter, if you read it." rows="6"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Chapter 6 read (chapter 7 too if you can), and three sentences: was your prediction right, one structural choice, and what it does.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>The two kinds of switch &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Plot switch · an event</td><td>WHAT happens. Change one cause and every effect after it changes too (dominoes). This is the switch that moves the theme.</td></tr>
+      <tr><td class="h">Plot switch · the ending</td><td>Where it lands. The ending tells you what everything before it meant, so one last scene can flip the theme.</td></tr>
+      <tr><td class="h">Structure switch · order</td><td>The order you're TOLD things: start to finish, start at the end (a frame), drop in mid-action (in medias res), flashback. Usually the events and theme stay; what changes is suspense and what you notice.</td></tr>
+      <tr><td class="h">Structure switch · the break</td><td>A chapter that steps out of the main story. In Grapes, every other early chapter leaves the Joads and shows the big picture: the dust (ch. 1), the turtle (ch. 3), the banks and tractors (ch. 5).</td></tr>
+      <tr><td class="h">Theme</td><td>What the story says about LIFE, as a sentence: 'Giving something up for someone doesn't always mean losing it.' Not a topic ('brothers', 'farming').</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>Two kinds of suspense:</strong> <em>what will happen?</em> (you don't know) and <em>how did it come to this?</em> (you know, and you're hunting for causes). Structure decides which one you feel.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;"><strong>The swap test, again:</strong> last lesson you moved a story's setting. Today you move a scene. Whatever breaks is what that choice was doing.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "English 11A · Lesson 10";
+const LESSON_ID = "ENG11A-L10";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Analyze how plot development and narrative structure shape meaning and theme in a novel."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up: outstanding work", mins:5 },
+  { label:"Previously on… + two kinds of switch", mins:6, part:"intro" },
+  { label:"The Remix Booth: flip it, watch it change", mins:11 },
+  { label:"Read: The Grapes of Wrath, chapter 5", mins:12 },
+  { label:"Why is chapter 5 HERE?", mins:9, part:"guided" },
+  { label:"Start: your structure paragraph", mins:5, part:"mastery" },
+  { label:"Start the homework", mins:2, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "A story has two kinds of switch. One changes what happens; the other changes the order you find out.", sheet: true, outcomes: ["O1"] },
+  guided: { title: "Guided Practice", sub: "Steinbeck stops the Joad story right before Tom gets home. Why there?", sheet: true, outcomes: ["O1"] },
+  mastery: { title: "Independent Mastery", sub: "One structural choice, and what it does to the meaning. Pick a door.", sheet: true, outcomes: ["O1"] },
+  homework: { title: "Homework", sub: "Read on (one or two chapters), then catch Steinbeck making one choice.", sheet: false, outcomes: ["O1"] }
+};
+
+const REWARDS = {
+  i0:{star:"★",msg:"Pulled back from memory. That is how it sticks."},
+  i1:{star:"★",msg:"Two switches, named. Now go flip them."},
+  g1:{star:"★",msg:"You caught Steinbeck making a structure choice, and said what it does."},
+  m1:{star:"★",msg:"One structural choice, what it does, and what it means. That's the outcome, in your words."},
+  h1:{star:"★",msg:"You read on and caught Steinbeck making a choice. That's reading like a writer."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/grapes-ch5-tractor.jpg", "alt": "A painted 1930s Oklahoma farm: a big caterpillar tractor with a goggled driver plows red dust rows toward a small wooden farmhouse, while two men walk toward the farm on a dirt road under tall golden clouds"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "lab";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/types.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>

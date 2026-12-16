@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<!--
+  RACE WEEKEND - Korean 1B Lesson 7. Fifteen activity verbs and three times:
+  past (했어요), present (해요) and the new future -(으)ㄹ 거예요, framed as an F1 weekend
+  (practice was yesterday, qualifying is now, the race is tomorrow).
+  Rejiggered from activities/how-often.html (particles engine, version unchanged): the LL
+  stage engine, turn-in, picture check, flip cards, the one-step machine and Part 4's
+  answer boxes + word chips are reused. Content changes: emoji verb check (Part 1, the
+  네/아니요 trap is skipped when content.case is absent), verb cards whose back shows
+  all three times with audio, a "which time is this?" quick check (new, small), a
+  timeline strip for the machine (vis = "tl:past|now|future:<emoji>"), new HINTS, and
+  a team-radio schedule in Part 4.
+  Content lives in the JSON block id="content" at the bottom.
+  Audio: assets/race-weekend/voice/<role>-<fnv1a(text)>.mp3, recorded with
+  scripts/korean_voice.mjs (manifest scripts/voice/race-weekend.json). Missing clips
+  fall back to the browser voice. No image files: every picture is emoji.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Weekend</title>
+<style>
+  :root{ --bg:#faf8f5; --card:#fffdfa; --ink:#22252a; --soft:#555a63;
+         --line:#e2ddd4; --accent:#2f6f8f; --accent-soft:#e8f1f6;
+         --calm:#2e7d5b; --calm-soft:#e6f3ec; --warn:#a8641b; --warn-soft:#fbf0e2;
+         --gold:#c68a1a; }
+  *{box-sizing:border-box}
+  body{ margin:0; padding:1.25rem 1rem 4rem; background:var(--bg); color:var(--ink);
+        font-family:"Atkinson Hyperlegible","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",Verdana,Tahoma,-apple-system,"Segoe UI",system-ui,sans-serif;
+        font-size:19px; line-height:1.7 }
+  .wrap{ max-width:46rem; margin:0 auto }
+  h1{ font-size:1.5rem; margin:0 0 .25rem }
+  h2{ font-size:1.15rem; margin:0 0 .75rem }
+  .sub{ color:var(--soft); font-size:.95rem; margin:0 0 1.25rem }
+
+  /* earned progress — starts empty on purpose */
+  .earned{ display:flex; align-items:center; gap:.5rem; min-height:2.4rem;
+        margin:0 0 1.25rem; flex-wrap:wrap }
+  .earned .star{ font-size:1.5rem; line-height:1; color:var(--gold);
+        animation:pop .45s cubic-bezier(.2,1.5,.4,1) both }
+  .earned .msg{ font-size:.9rem; font-weight:700; color:var(--gold); animation:slide .45s ease both }
+  @keyframes pop{ from{ transform:scale(0) rotate(-40deg); opacity:0 } to{ transform:none; opacity:1 } }
+  @keyframes slide{ from{ transform:translateX(-6px); opacity:0 } to{ transform:none; opacity:1 } }
+
+  .steps{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:.9rem 1.2rem; margin:0 0 1.5rem; font-size:.95rem }
+  .steps p{ margin:0 0 .4rem; font-weight:700; font-size:.78rem; letter-spacing:.06em;
+            text-transform:uppercase; color:var(--soft) }
+  .steps ol{ margin:0; padding-left:1.3rem } .steps li{ margin-bottom:.2rem }
+
+  /* stages */
+  .stage{ display:none }
+  .stage.active{ display:block; animation:slide .3s ease both }
+  .stage.done{ display:block }
+  .stage.done > .stage-body{ display:none }
+  .stage.done.open > .stage-body{ display:block }
+  .donebar{ display:none; align-items:center; gap:.6rem; width:100%; text-align:left;
+        background:var(--calm-soft); border:1px solid #c4e0d2; border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .9rem; font:inherit; font-size:.92rem;
+        color:var(--ink); cursor:pointer }
+  .stage.done > .donebar{ display:flex }
+  .donebar .tick{ color:var(--calm); font-weight:700 }
+  .donebar .sum{ color:var(--soft); margin-left:auto; font-size:.85rem }
+
+  .row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+  button.btn{ font:inherit; font-size:.95rem; font-weight:700; cursor:pointer;
+        border-radius:8px; padding:.6rem 1.15rem; border:1px solid var(--accent);
+        background:var(--accent); color:#fff }
+  button.btn:hover{ filter:brightness(1.08) }
+  button.btn.ghost{ background:transparent; color:var(--accent) }
+  button.btn.go{ background:var(--calm); border-color:var(--calm) }
+  button.btn.big{ font-size:1.05rem; padding:.75rem 1.5rem }
+  button.btn:disabled{ opacity:.45; cursor:not-allowed }
+  :focus-visible{ outline:3px solid var(--accent); outline-offset:2px }
+
+  .fb{ border-radius:8px; padding:.9rem 1.15rem; margin:0 0 1rem; display:none; font-size:.98rem }
+  .fb.show{ display:block }
+  .fb.hint{ background:var(--warn-soft); border:1px solid #ddbf94 }
+  .fb.good{ background:var(--calm-soft); border:1px solid #c4e0d2 }
+  /* ONLY the heading is a block. Making every <strong> a block pushes trailing
+     punctuation onto its own line — a real bug that shipped once. */
+  .fb .fb-head{ display:block; font-weight:700; margin-bottom:.3rem }
+
+  .q{ margin:1.25rem 0 .4rem; font-size:1rem }
+  .abox{ border:2px dashed #b9c4cc; border-radius:8px; background:#fff;
+         padding:.85rem 1rem; margin:0 0 1.1rem }
+  .abox .lab{ font-size:.72rem; font-weight:700; letter-spacing:.06em;
+        text-transform:uppercase; color:#5a6672; margin:0 0 .35rem }
+  .abox textarea{ width:100%; border:0; outline:0; resize:vertical; min-height:3.2rem;
+        font:inherit; font-size:1rem; color:var(--ink); background:transparent; line-height:1.6 }
+  .abox textarea::placeholder{ color:#9aa5ae }
+  .abox:focus-within{ border-color:var(--accent); border-style:solid }
+  .stems{ background:var(--warn-soft); border:1px dashed #ddbf94; border-radius:8px;
+        padding:.85rem 1.1rem; margin:1rem 0; font-size:.95rem }
+  .stems .lab{ font-size:.75rem; font-weight:700; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--warn); margin:0 0 .4rem }
+  .stems p{ margin:0 }
+
+  .turnin{ background:var(--card); border:2px solid var(--accent); border-radius:12px;
+        padding:1.25rem 1.5rem; margin:2rem 0 0 }
+  .turnin h2{ margin:0 0 .3rem; font-size:1.2rem }
+  .turnin .lede{ margin:0 0 1rem; color:var(--soft); font-size:.92rem }
+  .preview{ display:none; margin-top:1rem } .preview.show{ display:block }
+  .preview textarea{ width:100%; min-height:12rem; font-family:Consolas,monospace;
+        font-size:.82rem; line-height:1.6; padding:.9rem 1.1rem; border-radius:8px;
+        border:1px solid var(--line); background:#fff; color:var(--ink); resize:vertical }
+  .preview .tip{ font-size:.85rem; color:var(--soft); margin:.5rem 0 0 }
+
+
+  /* ---- Order Up! additions. Role colours are tokens and always travel with a label. ---- */
+  :root{ --topic:#2f6f8f; --topic-soft:#e8f1f6; --subj:#7a4fa0; --subj-soft:#f1eaf7;
+         --obj:#2e7d5b; --obj-soft:#e6f3ec; --verb:#a8641b; --verb-soft:#fbf0e2;
+         --tile:#ffffff; --tile-line:#c9d2d9; }
+  .soft{ color:var(--soft); font-size:.88rem }
+  .done-looks{ background:var(--accent-soft); border-radius:8px; padding:.5rem .9rem; font-size:.92rem; margin:0 0 1rem }
+  .cap{ color:var(--soft); font-size:.88rem; margin:.2rem 0 1.2rem; text-align:center }
+  .opt{ display:inline-block; font-weight:700; width:1.6rem }
+
+  /* stage 1: shelves of flip cards */
+  .shelf{ margin:0 0 1rem }
+  .shelf h3{ font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); margin:0 0 .45rem }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr)); gap:.6rem }
+  .fcard{ position:relative; border:1px solid var(--line); border-radius:12px; background:var(--card);
+          min-height:8.4rem; padding:.6rem .5rem; text-align:center; cursor:pointer; font:inherit; color:var(--ink) }
+  .fcard:hover{ border-color:var(--accent) }
+  .fcard.seen{ border-color:#c4e0d2 }
+  .fcard .em{ font-size:2.2rem; line-height:1.2; display:block }
+  .fcard .ko{ font-size:1.45rem; font-weight:700; display:block }
+  .fcard .en{ font-size:1rem; font-weight:700; color:var(--accent); display:block }
+  .fcard .hook{ font-size:.78rem; color:var(--soft); display:block; line-height:1.35; margin-top:.25rem }
+  .fcard .back{ display:none } .fcard.flipped .front{ display:none } .fcard.flipped .back{ display:block }
+  .say{ font:inherit; font-size:.95rem; border:1px solid var(--line); background:var(--bg); border-radius:999px;
+        padding:.1rem .55rem; cursor:pointer; margin-top:.3rem }
+  .matchcard{ border:1px solid var(--line); border-radius:12px; background:var(--card); padding:1rem; text-align:center; margin:0 0 1rem }
+  .matchcard .em{ font-size:3rem; line-height:1.1 }
+  .matchcard .prompt{ font-size:1.15rem; font-weight:700; margin:.2rem 0 .8rem }
+  .opts{ display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap }
+  .opts button{ font:inherit; font-size:1.35rem; min-width:7rem; padding:.45rem 1rem; border-radius:10px;
+        border:2px solid var(--tile-line); background:var(--tile); cursor:pointer; color:var(--ink) }
+  .opts button:hover{ border-color:var(--accent) }
+  .opts button.no{ opacity:.45; text-decoration:line-through }
+  .counter{ color:var(--soft); font-size:.85rem; margin:0 0 .3rem }
+
+  /* stage 2: chart + sentence card */
+  .chart{ border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 0 1rem; background:var(--card) }
+  .ch-row{ display:grid; grid-template-columns:1.35fr 1fr 1fr; border-top:1px solid var(--line) }
+  .ch-row:first-child{ border-top:0 }
+  .ch-row > span{ padding:.55rem .75rem; font-size:.95rem }
+  .ch-head > span{ font-weight:700; font-size:.82rem; color:var(--soft); background:var(--bg) }
+  .ch-row small{ font-size:.78rem; color:var(--soft); font-weight:400 }
+  .pt{ font-size:1.35rem!important; text-align:center; align-self:center }
+  .pt b{ padding:0 .15rem; border-radius:4px }
+  .job.topic{ border-left:5px solid var(--topic) } .pt.topic b{ background:var(--topic-soft); color:var(--topic) }
+  .job.subj{ border-left:5px solid var(--subj) } .pt.subj b{ background:var(--subj-soft); color:var(--subj) }
+  .job.obj{ border-left:5px solid var(--obj) } .pt.obj b{ background:var(--obj-soft); color:var(--obj) }
+  .sov{ width:100%; max-width:640px; height:auto; display:block; margin:.5rem auto 0 }
+  .sov .b-topic{ fill:var(--topic-soft); stroke:var(--topic); stroke-width:2 }
+  .sov .b-obj{ fill:var(--obj-soft); stroke:var(--obj); stroke-width:2 }
+  .sov .b-verb{ fill:var(--verb-soft); stroke:var(--verb); stroke-width:2 }
+  .sov .t-big{ font-size:26px; font-weight:700; fill:var(--ink) }
+  .sov .t-lab{ font-size:15px; fill:var(--soft) }
+  .sov .arr{ stroke:var(--soft); stroke-width:2.5; fill:none }
+  .pcard, .bcard{ border:1px solid var(--line); border-radius:12px; background:var(--card); padding:1rem 1.1rem; margin:0 0 1rem }
+  .pq{ color:var(--soft); font-size:1rem; margin:0 0 .3rem }
+  .psent{ font-size:1.6rem; line-height:1.6; margin:.2rem 0 .3rem }
+  .psent .gap{ display:inline-block; min-width:2.2rem; border-bottom:3px solid var(--accent); text-align:center; color:var(--accent); font-weight:700 }
+  .pen{ color:var(--soft); font-size:.95rem; margin:0 0 .8rem }
+  .star-tag{ display:inline-block; font-size:.78rem; font-weight:700; color:var(--gold); border:1px solid var(--gold); border-radius:999px; padding:0 .5rem; margin-left:.4rem; vertical-align:middle }
+  .pbtns{ display:grid; grid-template-columns:repeat(6,1fr); gap:.45rem }
+  .pbtns button{ font:inherit; font-size:1.4rem; padding:.4rem 0; border-radius:10px; border:2px solid var(--tile-line); background:var(--tile); cursor:pointer; color:var(--ink) }
+  .pbtns button:hover{ border-color:var(--accent) }
+  .pbtns button:disabled{ cursor:default }
+  .pbtns button.no{ opacity:.45; text-decoration:line-through }
+  .psent .gap.filled{ min-width:0; border-bottom-width:3px }
+
+  /* stage 3: tiles */
+  .slots{ display:flex; gap:.5rem; flex-wrap:wrap; min-height:3.4rem; padding:.5rem; border:2px dashed var(--tile-line); border-radius:10px; margin:.4rem 0 .8rem; background:var(--bg) }
+  .slots .slot{ min-width:4.5rem; height:2.6rem; border-radius:8px; border:1px dashed var(--tile-line) }
+  .tiles{ display:flex; gap:.5rem; flex-wrap:wrap; margin:0 0 .9rem }
+  .tile{ font:inherit; font-size:1.3rem; padding:.3rem .85rem; border-radius:8px; border:2px solid var(--tile-line);
+         background:var(--tile); cursor:pointer; color:var(--ink) }
+  .tile:hover{ border-color:var(--accent) }
+  .tile.used{ visibility:hidden }
+  .slots .tile{ border-color:var(--accent) }
+
+  /* ---- Yesterday Mode additions ---- */
+  .lanes{ display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem; margin:0 0 1rem }
+  .lane{ border:1px solid var(--line); border-radius:10px; background:var(--card); padding:.6rem .5rem; text-align:center; font-size:.92rem }
+  .lane.l-a{ border-top:6px solid var(--topic) } .lane.l-h{ border-top:6px solid var(--verb) } .lane.l-e{ border-top:6px solid var(--obj) }
+  .lane .if{ font-weight:700; display:block; margin-bottom:.2rem }
+  .lane .end{ font-size:1.7rem; font-weight:700; display:block; line-height:1.3 }
+  .lane .ex{ display:block; color:var(--soft); font-size:.95rem }
+  .vbig{ font-size:2.5rem; font-weight:700; letter-spacing:.03em; margin:.1rem 0 .2rem }
+  .vbig .cut{ color:var(--soft); text-decoration:line-through; opacity:.6 }
+  .vbig .hl{ background:var(--verb-soft); color:var(--verb); border-radius:6px; padding:0 .15rem }
+  .stepline{ font-size:.82rem; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); font-weight:700; margin:.9rem 0 .5rem }
+  .vnote{ color:var(--soft); font-size:.95rem; margin:.2rem 0 .3rem }
+  .squish .b-a{ fill:var(--topic-soft); stroke:var(--topic); stroke-width:2 }
+  .squish .b-v{ fill:var(--verb-soft); stroke:var(--verb); stroke-width:2 }
+  .ynq{ font-size:1.45rem; margin:.2rem 0 .5rem }
+  .ynbtns{ display:flex; gap:.5rem; margin:0 0 .5rem }
+  .ynbtns button{ font:inherit; font-size:1.2rem; padding:.3rem 1rem; border-radius:10px; border:2px solid var(--tile-line); background:var(--tile); cursor:pointer; color:var(--ink) }
+  .ynbtns button:hover, .ynbtns button.on{ border-color:var(--accent) }
+  .ynbtns button.on{ background:var(--accent-soft) }
+
+  @media (max-width:560px){
+    .lanes{ grid-template-columns:1fr }
+    .ch-row{ grid-template-columns:1.2fr .9fr .9fr } .ch-row > span{ padding:.45rem .5rem; font-size:.85rem }
+    .pbtns{ grid-template-columns:repeat(3,1fr) }
+  }
+
+  @media (prefers-reduced-motion:reduce){ *{ animation:none!important; transition:none!important } }
+
+  /* ---- The Interrogation additions. Colours are tokens; meaning always travels with a label. ---- */
+  :root{ --no:#b0413e; --no-soft:#fbeceb; --yes:#2e7d5b; --yes-soft:#e6f3ec; }
+  .vcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr)); gap:.7rem; margin:0 0 1rem }
+  .vcard{ border:1px solid var(--line); border-radius:12px; background:var(--card); overflow:hidden; cursor:pointer;
+          text-align:center; font:inherit; color:var(--ink); padding:0; display:flex; flex-direction:column }
+  .vcard:hover{ border-color:var(--accent) }
+  .vcard.seen{ border-color:#c4e0d2 }
+  .vcard img{ width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:var(--bg) }
+  .vcard .vb{ padding:.45rem .5rem .6rem }
+  .vcard .ko{ font-size:1.5rem; font-weight:700; display:block; line-height:1.3 }
+  .vcard .en{ font-size:1rem; font-weight:700; color:var(--accent); display:block }
+  .vcard .hook{ font-size:.8rem; color:var(--soft); display:block; line-height:1.35; margin:.2rem 0 }
+  .vcard .ex{ font-size:1rem; display:block; margin-top:.3rem }
+  .vcard .exen{ font-size:.8rem; color:var(--soft); display:block }
+  .vcard .back{ display:none } .vcard.flipped .front-hint{ display:none } .vcard.flipped .back{ display:block }
+  .vcard .front-hint{ font-size:.8rem; color:var(--soft) }
+  .qimg{ width:min(16rem,80%); aspect-ratio:1/1; object-fit:cover; border-radius:12px; display:block; margin:0 auto .8rem }
+
+  .sov .b-no{ fill:var(--no-soft); stroke:var(--no); stroke-width:2 }
+  .sov .t-cut{ fill:var(--soft); text-decoration:line-through; opacity:.55 }
+  .rules{ display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem; margin:0 0 1rem }
+  .rule{ border:1px solid var(--line); border-top:5px solid var(--no); border-radius:10px; background:var(--card); padding:.6rem .7rem; text-align:center }
+  .rule .rk{ display:block; font-size:.75rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--soft) }
+  .rule .rv{ display:block; font-size:1.3rem; line-height:1.4; margin:.2rem 0 }
+  .rule .rv b{ color:var(--no) }
+  .rule .rs{ display:block; font-size:.8rem; color:var(--soft); line-height:1.35 }
+  .mstep{ border-left:4px solid var(--line); padding:.1rem 0 .1rem .8rem; margin:.6rem 0 }
+  .mstep.now{ border-left-color:var(--accent) }
+  .mstep.ok{ border-left-color:var(--calm) }
+  .mstep .stepline{ margin:.2rem 0 .45rem }
+  .mstep .got{ font-size:1.5rem; font-weight:700; color:var(--calm) }
+  .opts.left{ justify-content:flex-start }
+  .opts.left button{ font-size:1.2rem }
+
+  .scene{ display:flex; gap:1rem; align-items:flex-end; margin:0 0 1rem }
+  .scene .det{ width:7.5rem; height:auto; flex:none }
+  .bubble{ position:relative; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:.8rem 1rem; flex:1; margin-bottom:2rem }
+  .bubble::before{ content:""; position:absolute; left:-9px; bottom:1.2rem; width:16px; height:16px; background:var(--card);
+                   border-left:1px solid var(--line); border-bottom:1px solid var(--line); transform:rotate(45deg) }
+  .bubble .who{ margin:0; font-size:.78rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--soft) }
+  .bubble .ko{ margin:.15rem 0; font-size:1.35rem; line-height:1.5 }
+  .bubble .soft{ margin:0 }
+  .trap{ border:1px solid var(--line); border-radius:12px; background:var(--card); padding:.9rem 1rem; margin:0 0 1rem }
+  .trap .tq{ font-size:1.3rem; margin:0 0 .6rem }
+  .tcols{ display:grid; grid-template-columns:1fr 1fr; gap:.6rem }
+  .tcol{ border-radius:10px; padding:.6rem .75rem; border:1px solid var(--line) }
+  .tcol.t-yes{ background:var(--yes-soft); border-color:#c4e0d2 } .tcol.t-no{ background:var(--no-soft); border-color:#e9c4c2 }
+  .tcol span{ display:block }
+  .tcol .tl{ font-size:.75rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--soft) }
+  .tcol .tk{ font-size:1.35rem; font-weight:700; margin:.15rem 0 }
+  .tcol .ts{ font-size:.92rem } .tcol .ten{ font-size:.82rem; color:var(--soft) }
+  .tfoot{ margin:.7rem 0 0; font-size:.92rem }
+  details.file{ border:1px dashed var(--warn); background:var(--warn-soft); border-radius:10px; padding:.6rem 1rem; margin:0 0 1rem }
+  details.file summary{ cursor:pointer; font-weight:700; font-size:.95rem }
+  .facts{ list-style:none; margin:.6rem 0 0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:.35rem .9rem }
+  .facts li{ font-size:.9rem; display:flex; gap:.45rem; align-items:flex-start; line-height:1.4 }
+  .facts li.on{ outline:2px solid var(--accent); outline-offset:3px; border-radius:6px }
+  .facts .mark{ font-weight:700; flex:none; width:3.6rem; font-size:.75rem; border-radius:6px; text-align:center; padding:.05rem 0; margin-top:.1rem }
+  .facts .mark.y{ background:var(--yes-soft); color:var(--yes) } .facts .mark.n{ background:var(--no-soft); color:var(--no) }
+  .ans4{ display:grid; grid-template-columns:1fr 1fr; gap:.5rem }
+  .ans4 button{ font:inherit; font-size:1.2rem; padding:.55rem .6rem; border-radius:10px; border:2px solid var(--tile-line); background:var(--tile); cursor:pointer; color:var(--ink) }
+  .ans4 button:hover{ border-color:var(--accent) }
+  .ans4 button.no{ opacity:.45; text-decoration:line-through }
+  .ans4 button.yes{ border-color:var(--calm); background:var(--calm-soft) }
+  .clue{ background:var(--warn-soft); border:1px dashed var(--warn); border-radius:8px; padding:.6rem .9rem; margin:.4rem 0 .8rem }
+  .closed{ text-align:center; font-size:2rem; font-weight:700; color:var(--no); letter-spacing:.04em; margin:.4rem 0 0; transform:rotate(-3deg) }
+
+  @media (max-width:560px){
+    .rules, .tcols, .facts, .ans4{ grid-template-columns:1fr }
+    .scene .det{ width:5.5rem }
+  }
+  /* ---- How Often? additions. Colours are tokens; meaning always travels with a label. ---- */
+  h3.mini{ font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); margin:1.4rem 0 .5rem }
+  .ladder .t-word{ font-size:20px; font-weight:700; fill:var(--ink) }
+  .ladder .t-an{ fill:var(--no) }
+  .ladder .t-lab{ font-size:15px; fill:var(--soft) }
+  .ladder .t-need{ font-size:13px; font-weight:700; letter-spacing:.05em; fill:var(--no) }
+  .ladder .bar{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.5 }
+  .ladder .sep{ stroke:var(--no); stroke-width:2; stroke-dasharray:6 5 }
+  .timeline{ display:flex; align-items:stretch; gap:.6rem; margin:1rem 0 .3rem }
+  .tl-cell{ flex:1; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:.6rem .8rem; text-align:center }
+  .tl-cell span{ display:block } .tl-k{ font-weight:700; font-size:1.1rem } .tl-e{ color:var(--accent); font-weight:700; font-size:.9rem } .tl-x{ color:var(--soft); font-size:.92rem }
+  .tl-arrow{ align-self:center; font-size:1.6rem; color:var(--soft) }
+  .week{ display:flex; gap:.35rem; justify-content:flex-start; margin:.2rem 0 .6rem }
+  .week .day{ display:flex; flex-direction:column; align-items:center; font-size:.8rem; color:var(--soft); min-width:2.2rem }
+  .week .day b{ font-size:1.6rem; line-height:1.1; color:var(--line) }
+  .week .day.on b{ color:var(--accent) }
+  .got{ font-size:1.5rem; font-weight:700; color:var(--calm) }
+  .chips{ display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1rem; position:sticky; top:0; background:var(--bg); padding:.4rem 0; z-index:2 }
+  .chip{ font:inherit; font-size:1.05rem; border:1px solid var(--accent); color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:.15rem .75rem; cursor:pointer }
+  .chip:hover{ filter:brightness(.97) }
+  .tlstrip{ display:flex; gap:.4rem; justify-content:center; margin:.2rem 0 .7rem }
+  .tlstrip span{ border:1px solid var(--line); border-radius:8px; padding:.2rem .7rem; color:var(--soft); font-size:.95rem; background:var(--card) }
+  .tlstrip span.on{ border:2px solid var(--accent); color:var(--ink); font-weight:700; background:var(--accent-soft) }
+  .vcard .bigem{ font-size:3.2rem; line-height:1.3; text-align:center; padding:.6rem 0 0 }
+  .vcard .forms{ display:block; font-size:.92rem; margin-top:.3rem; line-height:1.55 }
+  .timebtns{ display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; margin:.4rem 0 }
+  .timebtns button{ font:inherit; font-size:1.05rem; font-weight:700; padding:.7rem .4rem; border-radius:10px; border:2px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer }
+  .timebtns button.no{ opacity:.45; border-color:var(--no) }
+  .sched{ display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; margin:0 0 1rem }
+  .sched div{ border:1px solid var(--line); border-radius:10px; background:var(--card); padding:.5rem .6rem; font-size:.95rem }
+  .sched b{ display:block; font-size:1rem }
+  @media (max-width:560px){ .timeline{ flex-direction:column } .tl-arrow{ transform:rotate(90deg) } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Race Weekend 🏎️</h1>
+  <p class="sub">An F1 weekend in three times: practice was <strong>yesterday</strong>, qualifying is <strong>now</strong>, the race is <strong>tomorrow</strong>. Fifteen verbs, three endings.</p>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>Today's plan</p>
+    <ol>
+      <li>🏁 <strong>Pit-lane check: fifteen verbs</strong>: about 2 min</li>
+      <li>⏱️ <strong>Three times</strong>: about 3 min</li>
+      <li>🔧 <strong>Build it</strong>: about 4 min</li>
+      <li>📻 <strong>Team radio</strong>: about 3 min</li>
+    </ol>
+    <p style="margin-top:.6rem;text-transform:none;letter-spacing:0;font-weight:400;font-size:.9rem">Nothing is timed and you can retry anything. Every 🔊 plays a real Korean voice. At the end, one button copies everything for Canvas.</p>
+  </div>
+
+  <!-- ============ STAGE 1 — verb check ============ -->
+  <section class="stage active" id="s1" data-title="Part 1 - Pit-lane check: fifteen verbs">
+    <button class="donebar" onclick="LL.toggle('s1')">
+      <span class="tick">✓</span> <strong>Part 1: Pit-lane check</strong>
+      <span class="sum" id="sum-s1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>🏁 Part 1: Pit-lane check</h2>
+      <p>Fifteen verbs. Tap the one that matches the picture. Each one says itself out loud when you get it.</p>
+      <p class="done-looks"><strong>Done looks like:</strong> all 15 pictures matched.</p>
+      <div class="matchcard" id="fCard"></div>
+      <div class="fb" id="fb1" role="status" aria-live="polite"></div>
+      <div id="trapPart" style="display:none">
+        <ul class="facts" id="facts"></ul><p class="pq" id="caseIntro"></p>
+        <div class="pcard" id="iCard"></div><div class="fb" id="fb1b" role="status" aria-live="polite"></div>
+      </div>
+      <div class="row" id="s1next" style="display:none">
+        <button class="btn go" onclick="LL.finish('s1')">Next part →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 2 — three times ============ -->
+  <section class="stage" id="s2" data-title="Part 2 - Three times">
+    <button class="donebar" onclick="LL.toggle('s2')">
+      <span class="tick">✓</span> <strong>Part 2: Three times</strong>
+      <span class="sum" id="sum-s2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>⏱️ Part 2: Three times</h2>
+      <p>Tap a card to flip it. The back shows the verb <strong>yesterday</strong>, <strong>now</strong> and <strong>tomorrow</strong>. Tap 🔊 to hear each one.</p>
+      <p class="done-looks"><strong>Done looks like:</strong> all 15 cards flipped, then 12 forms sorted into yesterday, now or tomorrow.</p>
+      <div class="timeline">
+        <div class="tl-cell"><span class="tl-k">⏪ 어제</span><span class="tl-e">yesterday</span><span class="tl-x">게임<b>했어요</b></span></div>
+        <div class="tl-arrow" aria-hidden="true">→</div>
+        <div class="tl-cell"><span class="tl-k">▶ 지금</span><span class="tl-e">now</span><span class="tl-x">게임<b>해요</b></span></div>
+        <div class="tl-arrow" aria-hidden="true">→</div>
+        <div class="tl-cell"><span class="tl-k">⏩ 내일</span><span class="tl-e">tomorrow</span><span class="tl-x">게임<b>할 거예요</b></span></div>
+      </div>
+      <p class="cap">Future: a vowel stem tucks <strong>ㄹ</strong> under it (갈), a consonant stem adds <strong>을</strong> (먹을), an ㄹ stem adds nothing (놀). Then <strong>거예요</strong>.</p>
+      <div class="vcards" id="vCards"></div>
+
+      <div class="row" id="s2check" style="display:none"><button class="btn" type="button" id="startCheck">Quick check →</button></div>
+      <div class="matchcard" id="qCard" style="display:none"></div>
+      <div class="fb" id="fb2" role="status" aria-live="polite"></div>
+      <div class="row" id="s2next" style="display:none">
+        <button class="btn go" onclick="LL.finish('s2')">Next part →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 3 — build it ============ -->
+  <section class="stage" id="s3" data-title="Part 3 - Build it">
+    <button class="donebar" onclick="LL.toggle('s3')">
+      <span class="tick">✓</span> <strong>Part 3: Build it</strong>
+      <span class="sum" id="sum-s3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>🔧 Part 3: Build it</h2>
+      <p>The strip shows <strong>when</strong>. Pick the Korean that says the English. Watch the ending, and watch the spelling.</p>
+      <p class="done-looks"><strong>Done looks like:</strong> 12 sentences picked. The last one is a ★ challenge.</p>
+      <div class="matchcard" id="mCard" style="text-align:left"></div>
+      <div class="fb" id="fb3" role="status" aria-live="polite"></div>
+      <div class="row" id="s3next" style="display:none">
+        <button class="btn go" onclick="LL.finish('s3')">Next part →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 4 — team radio ============ -->
+  <section class="stage" id="s4" data-title="Part 4 - Team radio">
+    <button class="donebar" onclick="LL.toggle('s4')">
+      <span class="tick">✓</span> <strong>Part 4: Team radio</strong>
+      <span class="sum" id="sum-s4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>📻 Part 4: Team radio</h2>
+      <p>You're <strong>Jiho</strong>, the rookie driver. Your engineer is on the radio. Answer for Jiho, in Korean, from his schedule. Tap a chip to drop it into the box you're in. <span class="soft">(연습하다 = practice · 레이스 = race · 후에 = after)</span></p>
+      <p class="done-looks"><strong>Done looks like:</strong> four answers, each one in the right time.</p>
+      <div class="sched" aria-label="Jiho's schedule">
+        <div><b>⏪ 어제</b>🏎️ 연습하다<br>📖 책을 읽다</div>
+        <div><b>▶ 지금</b>🎧 음악을 듣다</div>
+        <div><b>⏩ 내일</b>🏁 레이스를 하다<br>🎉 후에 친구하고 놀다</div>
+      </div>
+      <div class="chips" id="chips" aria-label="Word chips"></div>
+      <div id="ynHost"></div>
+
+      <div class="stems"><p class="lab">Sentence starters, if you want them</p>
+        <p>• 어제 ___었어요/았어요/했어요. · 지금 ___어요/아요.<br>• 내일 ___ㄹ 거예요 / ___을 거예요.</p>
+      </div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('s4')">Done with this part →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ TURN IN ============ -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede">One button. It collects every part, ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script type="application/json" id="content">
+{
+ "pics": [
+  {
+   "ko": "자다",
+   "en": "sleep",
+   "em": "😴"
+  },
+  {
+   "ko": "일어나다",
+   "en": "get up",
+   "em": "⏰"
+  },
+  {
+   "ko": "공부하다",
+   "en": "study",
+   "em": "📚"
+  },
+  {
+   "ko": "운동하다",
+   "en": "work out",
+   "em": "🏋️"
+  },
+  {
+   "ko": "요리하다",
+   "en": "cook",
+   "em": "🍳"
+  },
+  {
+   "ko": "게임하다",
+   "en": "play games",
+   "em": "🎮"
+  },
+  {
+   "ko": "읽다",
+   "en": "read",
+   "em": "📖"
+  },
+  {
+   "ko": "쓰다",
+   "en": "write",
+   "em": "✍️"
+  },
+  {
+   "ko": "그리다",
+   "en": "draw",
+   "em": "🎨"
+  },
+  {
+   "ko": "사다",
+   "en": "buy",
+   "em": "🛍️"
+  },
+  {
+   "ko": "배우다",
+   "en": "learn",
+   "em": "🧑‍🏫"
+  },
+  {
+   "ko": "놀다",
+   "en": "hang out, play",
+   "em": "🎉"
+  },
+  {
+   "ko": "쉬다",
+   "en": "rest",
+   "em": "🛋️"
+  },
+  {
+   "ko": "타다",
+   "en": "ride, take",
+   "em": "🚲"
+  },
+  {
+   "ko": "듣다",
+   "en": "listen",
+   "em": "🎧"
+  }
+ ],
+ "words": [
+  {
+   "ko": "자다",
+   "en": "sleep",
+   "em": "😴",
+   "past": "잤어요",
+   "now": "자요",
+   "fut": "잘 거예요",
+   "hook": "잘 자요! = Sleep well. Same verb."
+  },
+  {
+   "ko": "일어나다",
+   "en": "get up",
+   "em": "⏰",
+   "past": "일어났어요",
+   "now": "일어나요",
+   "fut": "일어날 거예요",
+   "hook": "일어나! = Get up! What every alarm is shouting."
+  },
+  {
+   "ko": "공부하다",
+   "en": "study",
+   "em": "📚",
+   "past": "공부했어요",
+   "now": "공부해요",
+   "fut": "공부할 거예요",
+   "hook": "공부 (study) + 하다 (do)."
+  },
+  {
+   "ko": "운동하다",
+   "en": "work out",
+   "em": "🏋️",
+   "past": "운동했어요",
+   "now": "운동해요",
+   "fut": "운동할 거예요",
+   "hook": "운동 (exercise) + 하다. 운동화 = sneakers."
+  },
+  {
+   "ko": "요리하다",
+   "en": "cook",
+   "em": "🍳",
+   "past": "요리했어요",
+   "now": "요리해요",
+   "fut": "요리할 거예요",
+   "hook": "요리 (cooking) + 하다. You've had 요리 since 1A."
+  },
+  {
+   "ko": "게임하다",
+   "en": "play games",
+   "em": "🎮",
+   "past": "게임했어요",
+   "now": "게임해요",
+   "fut": "게임할 거예요",
+   "hook": "Just game + 하다. The easiest verb in Korean."
+  },
+  {
+   "ko": "읽다",
+   "en": "read",
+   "em": "📖",
+   "past": "읽었어요",
+   "now": "읽어요",
+   "fut": "읽을 거예요",
+   "hook": "Two letters at the bottom (ㄺ), so it's a consonant stem: 읽을."
+  },
+  {
+   "ko": "쓰다",
+   "en": "write",
+   "em": "✍️",
+   "past": "썼어요",
+   "now": "써요",
+   "fut": "쓸 거예요",
+   "hook": "The ㅡ drops before 어: 쓰 + 어요 → 써요."
+  },
+  {
+   "ko": "그리다",
+   "en": "draw",
+   "em": "🎨",
+   "past": "그렸어요",
+   "now": "그려요",
+   "fut": "그릴 거예요",
+   "hook": "그림 (a drawing) starts the same way."
+  },
+  {
+   "ko": "사다",
+   "en": "buy",
+   "em": "🛍️",
+   "past": "샀어요",
+   "now": "사요",
+   "fut": "살 거예요",
+   "hook": "살 거예요 can also mean 'will live' (살다). Context tells you."
+  },
+  {
+   "ko": "배우다",
+   "en": "learn",
+   "em": "🧑‍🏫",
+   "past": "배웠어요",
+   "now": "배워요",
+   "fut": "배울 거예요",
+   "hook": "배우 = an actor, who learns lines."
+  },
+  {
+   "ko": "놀다",
+   "en": "hang out, play",
+   "em": "🎉",
+   "past": "놀았어요",
+   "now": "놀아요",
+   "fut": "놀 거예요",
+   "hook": "Already ends in ㄹ, so the future adds nothing: 놀 거예요."
+  },
+  {
+   "ko": "쉬다",
+   "en": "rest",
+   "em": "🛋️",
+   "past": "쉬었어요",
+   "now": "쉬어요",
+   "fut": "쉴 거예요",
+   "hook": "쉬는 시간 = break time at school."
+  },
+  {
+   "ko": "타다",
+   "en": "ride, take",
+   "em": "🚲",
+   "past": "탔어요",
+   "now": "타요",
+   "fut": "탈 거예요",
+   "hook": "버스를 타요: you ride a vehicle with 을/를."
+  },
+  {
+   "ko": "듣다",
+   "en": "listen",
+   "em": "🎧",
+   "past": "들었어요",
+   "now": "들어요",
+   "fut": "들을 거예요",
+   "hook": "The odd one: ㄷ turns into ㄹ before a vowel. 들어요."
+  }
+ ],
+ "machine": [
+  {
+   "en": "I studied yesterday.",
+   "vis": "tl:past:📚",
+   "one": {
+    "ans": "어제 공부했어요",
+    "wrong": [
+     [
+      "어제 공부할 거예요",
+      "tense"
+     ],
+     [
+      "어제 공부해요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "어제 sits at the ⏪ stop: 했어요."
+  },
+  {
+   "en": "I'll cook tomorrow.",
+   "vis": "tl:future:🍳",
+   "one": {
+    "ans": "내일 요리할 거예요",
+    "wrong": [
+     [
+      "내일 요리했어요",
+      "tense"
+     ],
+     [
+      "내일 요리 거예요",
+      "noL"
+     ]
+    ]
+   },
+   "note": "하 ends in a vowel, so ㄹ tucks under it: 할 거예요."
+  },
+  {
+   "en": "I'm reading a book now.",
+   "vis": "tl:now:📖",
+   "one": {
+    "ans": "지금 책을 읽어요",
+    "wrong": [
+     [
+      "지금 책을 읽을 거예요",
+      "tense"
+     ],
+     [
+      "지금 책을 읽었어요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "지금 is always the present."
+  },
+  {
+   "en": "I'll read a book tomorrow.",
+   "vis": "tl:future:📖",
+   "one": {
+    "ans": "내일 책을 읽을 거예요",
+    "wrong": [
+     [
+      "내일 책을 일 거예요",
+      "tuck"
+     ],
+     [
+      "내일 책을 읽 거예요",
+      "noeul"
+     ]
+    ]
+   },
+   "note": "읽 ends in a consonant, so it adds 을."
+  },
+  {
+   "en": "I'll go to the gym tomorrow.",
+   "vis": "tl:future:🏋️",
+   "one": {
+    "ans": "내일 체육관에 갈 거예요",
+    "wrong": [
+     [
+      "내일 체육관에 가을 거예요",
+      "eulvowel"
+     ],
+     [
+      "내일 체육관에서 갈 거예요",
+      "place"
+     ]
+    ]
+   },
+   "note": "가 + ㄹ = 갈. And going always takes 에."
+  },
+  {
+   "en": "I'll hang out with friends tomorrow.",
+   "vis": "tl:future:🎉",
+   "one": {
+    "ans": "내일 친구하고 놀 거예요",
+    "wrong": [
+     [
+      "내일 친구하고 놀을 거예요",
+      "lstem"
+     ],
+     [
+      "내일 친구하고 놀았어요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "놀 already has its ㄹ. Nothing to add."
+  },
+  {
+   "en": "I'll listen to music tomorrow.",
+   "vis": "tl:future:🎧",
+   "one": {
+    "ans": "내일 음악을 들을 거예요",
+    "wrong": [
+     [
+      "내일 음악을 듣을 거예요",
+      "deud"
+     ],
+     [
+      "내일 음악을 들 거예요",
+      "deud2"
+     ]
+    ]
+   },
+   "note": "듣 → 들 before a vowel, then 을: 들을 거예요."
+  },
+  {
+   "en": "I listened to music yesterday.",
+   "vis": "tl:past:🎧",
+   "one": {
+    "ans": "어제 음악을 들었어요",
+    "wrong": [
+     [
+      "어제 음악을 듣었어요",
+      "deud"
+     ],
+     [
+      "어제 음악을 들을 거예요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "Same swap in the past: 들었어요."
+  },
+  {
+   "en": "I'll take the bus tomorrow.",
+   "vis": "tl:future:🚌",
+   "one": {
+    "ans": "내일 버스를 탈 거예요",
+    "wrong": [
+     [
+      "내일 버스를 타을 거예요",
+      "eulvowel"
+     ],
+     [
+      "내일 버스를 탔어요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "타 + ㄹ = 탈."
+  },
+  {
+   "en": "I'll draw tomorrow.",
+   "vis": "tl:future:🎨",
+   "one": {
+    "ans": "내일 그림을 그릴 거예요",
+    "wrong": [
+     [
+      "내일 그림을 그리을 거예요",
+      "eulvowel"
+     ],
+     [
+      "내일 그림을 그렸어요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "그리 + ㄹ = 그릴."
+  },
+  {
+   "en": "I'm resting now.",
+   "vis": "tl:now:🛋️",
+   "one": {
+    "ans": "지금 쉬어요",
+    "wrong": [
+     [
+      "지금 쉴 거예요",
+      "tense"
+     ],
+     [
+      "지금 쉬었어요",
+      "tense"
+     ]
+    ]
+   },
+   "note": "Now = the plain present: 쉬어요."
+  },
+  {
+   "en": "Yesterday I worked out. Tomorrow I'll rest.",
+   "vis": "em:🏋️ ➡️ 🛋️",
+   "stretch": true,
+   "one": {
+    "ans": "어제 운동했어요. 내일 쉴 거예요.",
+    "wrong": [
+     [
+      "어제 운동했어요. 내일 쉬을 거예요.",
+      "eulvowel"
+     ],
+     [
+      "어제 운동할 거예요. 내일 쉬었어요.",
+      "tense"
+     ]
+    ]
+   },
+   "note": "Two times in one breath: each sentence follows its own time word."
+  }
+ ],
+ "yn": [
+  {
+   "q": "지호 씨, 어제 뭐 했어요?",
+   "en": "Jiho, what did you do yesterday?",
+   "open": true
+  },
+  {
+   "q": "지금 뭐 해요?",
+   "en": "What are you doing now?",
+   "open": true
+  },
+  {
+   "q": "내일 뭐 할 거예요?",
+   "en": "What will you do tomorrow?",
+   "open": true
+  },
+  {
+   "q": "레이스 후에 뭐 할 거예요?",
+   "en": "What will you do after the race?",
+   "open": true
+  }
+ ],
+ "chips": [
+  "어제",
+  "지금",
+  "내일",
+  "연습",
+  "레이스를",
+  "음악을",
+  "책을",
+  "친구하고",
+  "거예요",
+  "했어요",
+  "어요"
+ ]
+}
+</script>
+<script>
+const ACTIVITY_TITLE = 'Race Weekend - three times';
+const ORDER = ['s1','s2','s3','s4'];
+const REWARDS = {
+  s1: { star:'🏁', msg:'Fifteen verbs, out of the pit lane.' },
+  s2: { star:'⏱️', msg:'Yesterday, now, tomorrow: sorted.' },
+  s3: { star:'🔧', msg:'Built. The endings match the clock.' },
+  s4: { star:'🏆', msg:'Race weekend done. Go turn it in.' }
+};
+
+/* Fisher-Yates. Shuffle item order ONCE on load, and shuffle each item's
+   options separately inside the build loop. Authoring content in a tidy order
+   is fine; shipping it in that order lets a student score full marks by reading
+   down the list. Do not reshuffle on "start over" — rebuild from the arrays
+   that were already shuffled. */
+function shuffle(a){
+  const out = a.slice();
+  for (let i = out.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const LL = {
+  extra: {},      /* stageId -> non-text evidence, captured once when solved */
+  summary: {},    /* stageId -> custom done-bar text, e.g. "solved in 2 tries" */
+  done: new Set(),
+
+  /* Marks a stage complete. Deliberately does NOT snapshot the written
+     answers — those are read live at copy time, so a student who reopens a
+     part and adds to it still gets credit for what they wrote. */
+  finish(id, extraEvidence){
+    const stage = document.getElementById(id);
+    if (extraEvidence) LL.extra[id] = extraEvidence;
+    const firstTime = !LL.done.has(id);
+    LL.done.add(id);
+    stage.classList.remove('active', 'open');
+    stage.classList.add('done');
+    LL.refreshSummary(id);
+    if (firstTime){ LL.award(id); LL.next(); }
+  },
+
+  /* Live read — never cached. */
+  collect(id){
+    const stage = document.getElementById(id);
+    const lines = [];
+    if (LL.extra[id]) lines.push(LL.extra[id]);
+    stage.querySelectorAll('[data-q]').forEach(el => {
+      const a = el.value.trim();
+      lines.push(el.dataset.q + '\n' + (a || '(not answered)'));
+    });
+    return lines;
+  },
+
+  refreshSummary(id){
+    const sum = document.getElementById('sum-' + id);
+    if (!sum) return;
+    const fields = [...document.getElementById(id).querySelectorAll('[data-q]')];
+    const blanks = fields.filter(el => !el.value.trim()).length;
+    if (blanks) sum.textContent = blanks + ' left blank — tap to finish';
+    else if (LL.summary[id]) sum.textContent = LL.summary[id];
+    else if (fields.length) sum.textContent = fields.length + (fields.length === 1 ? ' answer saved' : ' answers saved');
+    else sum.textContent = 'tap to see it again';
+  },
+
+  award(id){
+    const r = REWARDS[id]; if (!r) return;
+    const bar = document.getElementById('earned');
+    [...bar.querySelectorAll('.msg')].forEach(m => m.remove());
+    const s = document.createElement('span');
+    s.className = 'star'; s.textContent = r.star; s.title = r.msg; bar.appendChild(s);
+    const m = document.createElement('span');
+    m.className = 'msg'; m.textContent = r.msg; bar.appendChild(m);
+  },
+
+  next(){
+    const nextId = ORDER.find(x => !LL.done.has(x));
+    const t = document.getElementById(nextId || 'turnin');
+    t.classList.add('active');
+    setTimeout(() => t.scrollIntoView({behavior:'smooth', block:'center'}), 120);
+  },
+
+  toggle(id){ document.getElementById(id).classList.toggle('open'); }
+};
+
+/* Typing in a reopened stage updates its done-bar immediately, so the student
+   can see a blank turn into a saved answer without closing anything. */
+document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.q !== undefined){
+    const st = e.target.closest('.stage');
+    if (st && LL.done.has(st.id)) LL.refreshSummary(st.id);
+  }
+});
+
+function say(kind, head, body){
+  const fb = document.getElementById('fb');
+  fb.className = 'fb show ' + kind;
+  fb.innerHTML = '<span class="fb-head">' + head + '</span>' + body;
+}
+
+/* ---------------- evidence assembly ---------------- */
+function buildPlain(){
+  const parts = ORDER.filter(id => LL.done.has(id)).map(id =>
+    '── ' + document.getElementById(id).dataset.title.toUpperCase() + ' ──\n' +
+    LL.collect(id).join('\n\n'));
+  return ACTIVITY_TITLE + '\n' + '='.repeat(ACTIVITY_TITLE.length) + '\n' +
+         'Completed ' + LL.done.size + ' of ' + ORDER.length + ' parts.\n\n' +
+         parts.join('\n\n') + '\n';
+}
+function buildHtml(){
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const parts = ORDER.filter(id => LL.done.has(id)).map(id => {
+    const body = LL.collect(id).map(block => {
+      const [q, ...rest] = block.split('\n'); const a = rest.join('\n');
+      return a ? '<p style="margin:0 0 0.25rem;"><strong>'+esc(q)+'</strong></p>' +
+                 '<p style="margin:0 0 1rem;padding-left:1rem;border-left:3px solid #b9c4cc;">'+
+                 esc(a).replace(/\n/g,'<br>')+'</p>'
+               : '<p style="margin:0 0 1rem;">'+esc(q)+'</p>';
+    }).join('');
+    return '<h4 style="margin:1rem 0 0.5rem;color:#2f6f8f;">'+
+           esc(document.getElementById(id).dataset.title)+'</h4>'+body;
+  });
+  return '<h3 style="margin:0 0 0.25rem;">'+esc(ACTIVITY_TITLE)+'</h3>'+
+         '<p style="margin:0 0 1rem;color:#555a63;font-size:0.95rem;">Completed '+
+         LL.done.size+' of '+ORDER.length+' parts.</p>'+parts.join('');
+}
+function copyFeedback(kind, head, body){
+  const box = document.getElementById('copyFb');
+  box.className = 'fb show ' + kind;
+  box.innerHTML = '<span class="fb-head">' + head + '</span>' + body;
+}
+
+document.getElementById('copyAll').addEventListener('click', async () => {
+  const plain = buildPlain();
+  document.getElementById('previewText').value = plain;
+  const blanks = ORDER.reduce((n,id) =>
+    n + (LL.done.has(id) ? LL.collect(id).filter(b => b.includes('(not answered)')).length : 0), 0);
+
+  /* Three fallbacks. Clipboard access from a cross-origin iframe is the
+     flakiest part of this system and a student must never be stranded. */
+  let ok = false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([buildHtml()],{type:'text/html'}),
+        'text/plain':new Blob([plain],{type:'text/plain'})
+      })]); ok = true;
+    } else if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(plain); ok = true;
+    }
+  }catch(e){ ok = false; }
+  if(!ok){
+    try{
+      const ta = document.getElementById('previewText');
+      document.getElementById('preview').classList.add('show');
+      ta.focus(); ta.select(); ok = document.execCommand('copy');
+    }catch(e){ ok = false; }
+  }
+
+  if(ok){
+    copyFeedback('good','✓ Copied.',
+      'Go to your Canvas assignment and click <strong>Text Submission</strong>, then click in the box and paste (Ctrl+V). Then Submit.' +
+      (blanks ? '<br><br><strong>Heads up:</strong> '+blanks+' question'+(blanks>1?'s were':' was')+' left blank.' : ''));
+  } else {
+    document.getElementById('preview').classList.add('show');
+    copyFeedback('hint','Copy it by hand — takes two seconds.',
+      'Your work is in the box below. Click in it, press <strong>Ctrl+A</strong> to select all, then <strong>Ctrl+C</strong> to copy.');
+  }
+});
+document.getElementById('showPrev').addEventListener('click', () => {
+  document.getElementById('previewText').value = buildPlain();
+  document.getElementById('preview').classList.toggle('show');
+});
+
+function sayIn(id, kind, head, body){
+  const fb = document.getElementById(id);
+  fb.className = 'fb show ' + kind;
+  fb.innerHTML = '<span class="fb-head">' + head + '</span>' + body;
+}
+function clearFb(id){ const fb = document.getElementById(id); fb.className = 'fb'; fb.innerHTML = ''; }
+
+/* =====================================================================
+   RACE WEEKEND — CONTENT lives in the JSON block id="content" above; swap it to rejigger:
+     pics[]     Part 1 picture check: ko, en, em
+     case       (optional) Part 1 네/아니요 trap, as in How Often?; absent here, so it is skipped
+     words[]    Part 2 flip cards: ko, en, em, past, now, fut, hook; the quick check is built from them
+     machine[]  Part 3: one-step items. vis = "tl:past|now|future:<emoji>", "week:<0-7>" or "em:<emoji>";
+                wrong = [[form, kind]]; kind keys HINTS and never reveals the answer
+     yn[], chips[]  Part 4
+   ===================================================================== */
+const C = JSON.parse(document.getElementById('content').textContent);
+const VOICE = '../assets/race-weekend/voice/';
+
+/* Recorded clips: <role>-<fnv1a(text)>.mp3 (n = narrator, d = detective, s = suspect).
+   scripts/korean_voice.mjs records them; a missing clip falls back to the browser voice. */
+function fnv(s){ let h = 0x811c9dc5; for (const ch of s){ h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+function tts(text){
+  try{
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.85;
+    const v = speechSynthesis.getVoices().find(x => /^ko/i.test(x.lang)); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+try{ if ('speechSynthesis' in window) speechSynthesis.getVoices(); }catch(e){}
+let current = null;
+function speak(text, role){
+  try{
+    if (current){ current.pause(); current = null; }
+    const a = new Audio(VOICE + (role || 'n') + '-' + fnv(text) + '.mp3');
+    current = a;
+    a.play().catch(() => tts(text));
+  }catch(e){ tts(text); }
+}
+function hearBtn(text, role){ return ' <button class="say" type="button" data-say="' + esc(text) + '" data-role="' + (role || 'n') + '" aria-label="Hear it">🔊</button>'; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-say]');
+  if (b){ e.stopPropagation(); speak(b.dataset.say, b.dataset.role); }
+});
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* =============== PART 1 — warm-up: food pictures, then the 네/아니요 trap =============== */
+(function(){
+  const card = document.getElementById('fCard');
+  const items = shuffle(C.pics);
+  const log = []; let i = 0, tries = [];
+  function draw(){
+    const w = items[i];
+    const opts = shuffle([w].concat(shuffle(C.pics.filter(x => x !== w)).slice(0, 3)));
+    card.innerHTML = '<p class="counter">' + (i + 1) + ' of ' + items.length + '</p>' +
+      '<div class="em" aria-label="Picture ' + (i + 1) + '">' + w.em + '</div>' +
+      '<p class="prompt">Which word is this?</p><div class="opts">' +
+      opts.map(o => '<button type="button" data-w="' + esc(o.ko) + '">' + esc(o.ko) + '</button>').join('') + '</div>';
+  }
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-w]'); if (!b || b.disabled) return;
+    const w = items[i];
+    if (b.dataset.w !== w.ko){
+      tries.push(b.dataset.w); b.disabled = true; b.classList.add('no');
+      const picked = C.pics.find(x => x.ko === b.dataset.w);
+      return sayIn('fb1', 'hint', esc(picked.ko) + ' is ' + picked.em + ' ' + esc(picked.en) + '.', 'Try another one.');
+    }
+    speak(w.ko);
+    log.push(w.ko + ' (' + w.en + ')' + (tries.length ? '  (tried ' + tries.join(', ') + ' first)' : '  (first try)'));
+    tries = []; i++;
+    if (i < items.length){ sayIn('fb1', 'good', '✓ ' + esc(w.ko) + ': ' + esc(w.en), ''); draw(); return; }
+    clearFb('fb1');
+    const first = log.filter(l => l.includes('(first try)')).length;
+    card.innerHTML = '<p class="prompt">🎉 All ' + items.length + ' verbs.</p><p class="pen">' + first + ' of ' + items.length + ' on the first try.</p>';
+    foodLog = 'Verbs: ' + first + ' of ' + items.length + ' on the first try.\n' + log.join('\n');
+    if (!C.case){
+      LL.extra.s1 = foodLog;
+      LL.summary.s1 = first + ' of ' + items.length + ' first try';
+      document.getElementById('s1next').style.display = '';
+      return;
+    }
+    document.getElementById('trapPart').style.display = '';
+    startTrap();
+  });
+  let foodLog = '';
+  draw();
+
+  /* The trap: The Interrogation's answer engine, unchanged. The key is computed from the
+     fact, never stored: fact false → the negative question is right → 네 + negative. */
+  function startTrap(){
+    const K = C.case;
+    document.getElementById('caseIntro').innerHTML = '🕵️ ' + esc(K.intro) + hearBtn(K.intro, 'd') + ' <span class="soft">' + esc(K.introEn) + '</span>';
+    const factsEl = document.getElementById('facts');
+    factsEl.innerHTML = K.facts.map((f, k) => '<li data-f="' + k + '"><span class="mark ' + (f.yes ? 'y' : 'n') + '">' + esc(f.mark) + '</span><span>' + f.em + ' ' + esc(f.en) + '</span></li>').join('');
+    const qs = shuffle(K.qs.filter(q => !q.stretch)).concat(K.qs.filter(q => q.stretch));
+    const tcard = document.getElementById('iCard');
+    const tlog = []; let j = 0, ttries = [], opts = [];
+    const keyOf = q => K.facts[q.fact].yes ? '아니요, ' + q.pos + '.' : '네, ' + q.neg + '.';
+    const build = q => shuffle([{ t:'네, ' + q.neg + '.' }, { t:'아니요, ' + q.pos + '.' }, { t:'네, ' + q.pos + '.', kind:'mix' }, { t:'아니요, ' + q.neg + '.', kind:'mix' }]);
+    const mark = f => factsEl.querySelectorAll('li').forEach(li => li.classList.toggle('on', +li.dataset.f === f));
+    function draw2(done){
+      const q = qs[j];
+      tcard.innerHTML = '<p class="counter">Question ' + (j + 1) + ' of ' + qs.length + (q.stretch ? '<span class="star-tag">★ challenge</span>' : '') + '</p>' +
+        '<p class="psent">' + esc(q.q) + ' ↗' + hearBtn(q.q, 'd') + '</p><p class="pen">' + esc(q.en) + '</p>' +
+        '<div class="ans4">' + opts.map(o => '<button type="button" data-a="' + esc(o.t) + '"' +
+          (ttries.includes(o.t) ? ' class="no" disabled' : (done && o.t === keyOf(q) ? ' class="yes" disabled' : (done ? ' disabled' : ''))) + '>' + esc(o.t) + '</button>').join('') + '</div>';
+    }
+    function next(){ const q = qs[j]; opts = build(q); mark(q.fact); draw2(); setTimeout(() => speak(q.q, 'd'), 250); }
+    tcard.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+      const q = qs[j], key = keyOf(q), f = K.facts[q.fact], pick = b.dataset.a;
+      if (pick !== key){
+        ttries.push(pick); draw2();
+        const o = opts.find(x => x.t === pick);
+        if (o && o.kind === 'mix') return pick.startsWith('네')
+          ? sayIn('fb1b', 'hint', '네 and the rest don\'t match.', '네 means "what you said is <strong>right</strong>." So after 네, repeat what he said, with its 안 or 못.')
+          : sayIn('fb1b', 'hint', 'That\'s the English way of answering.', '아니요 means "what you said is <strong>wrong</strong>." So after 아니요, say the opposite: no 안, no 못.');
+        return sayIn('fb1b', 'hint', 'Grammar\'s fine, but check the diary.', 'Look at the highlighted line: ' + f.em + ' ' + esc(f.en) + ' Is what he said right or wrong?');
+      }
+      speak(key, 's'); draw2(true);
+      tlog.push(q.q + ' → ' + key + (ttries.length ? '  (tried: ' + ttries.join(' | ') + ')' : '  (first try)') + (q.stretch ? '  ★' : ''));
+      const lastOne = j === qs.length - 1;
+      sayIn('fb1b', 'good', '✓ ' + esc(key) + hearBtn(key, 's'),
+        (f.yes ? 'He was wrong, so 아니요. Then say what really happened.' : 'He was right, so 네. Then say the negative back.') +
+        '<div class="row" style="margin:.8rem 0 0"><button class="btn" type="button" id="t1go">' + (lastOne ? 'Finish the warm-up' : 'Next question →') + '</button></div>');
+      document.getElementById('t1go').addEventListener('click', () => {
+        j++; ttries = []; clearFb('fb1b');
+        if (j < qs.length) return next();
+        mark(-1);
+        const first = tlog.filter(l => l.includes('(first try)')).length;
+        tcard.innerHTML = '<p class="prompt">🎉 Trap dodged.</p><p class="pen">' + first + ' of ' + qs.length + ' on the first try.</p>';
+        LL.extra.s1 = foodLog + '\n\nNegative questions: ' + first + ' of ' + qs.length + ' on the first try.\n' + tlog.join('\n');
+        LL.summary.s1 = 'food + trap · ' + first + ' of ' + qs.length + ' first try';
+        document.getElementById('s1next').style.display = '';
+      });
+    });
+    next();
+  }
+})();
+
+/* =============== PART 2 — three times (flip cards + "which time is this?") =============== */
+(function(){
+  const host = document.getElementById('vCards');
+  const seen = new Set();
+  host.innerHTML = C.words.map((w, k) =>
+    '<div class="vcard" role="button" tabindex="0" data-k="' + k + '" aria-label="Flip card ' + (k + 1) + ': ' + esc(w.ko) + '">' +
+      '<div class="bigem" aria-hidden="true">' + w.em + '</div>' +
+      '<div class="vb"><span class="ko">' + esc(w.ko) + '</span>' +
+      '<span class="front-hint">tap to flip</span>' +
+      '<span class="back"><span class="en">' + esc(w.en) + '</span><span class="hook">' + esc(w.hook) + '</span>' +
+      '<span class="forms">⏪ ' + esc(w.past) + hearBtn(w.past) + '<br>▶ ' + esc(w.now) + hearBtn(w.now) + '<br>⏩ ' + esc(w.fut) + hearBtn(w.fut) + '</span></span></div></div>').join('');
+  function flip(card){
+    const k = +card.dataset.k;
+    card.classList.toggle('flipped');
+    if (!seen.has(k)){ seen.add(k); card.classList.add('seen'); speak(C.words[k].ko); }
+    if (seen.size === C.words.length) document.getElementById('s2check').style.display = '';
+  }
+  host.addEventListener('click', e => { if (e.target.closest('[data-say]')) return; const c = e.target.closest('.vcard'); if (c) flip(c); });
+  host.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('vcard')){ e.preventDefault(); flip(e.target); } });
+
+  /* Quick check: 12 forms, four of each time, drawn from different verbs. */
+  const TIMES = [['past','⏪ 어제'], ['now','▶ 지금'], ['fut','⏩ 내일']];
+  const pool = shuffle(C.words);
+  const items = shuffle(pool.slice(0, 12).map((w, k) => ({ w, t: TIMES[k % 3][0] })));
+  const log = []; let i = 0, tries = [];
+  const card = document.getElementById('qCard');
+  const WHY = {
+    past: 'Look for the past ㅆ: 았어요 / 었어요 / 했어요.',
+    now:  'No ㅆ and no 거예요: just 아요 / 어요 / 해요.',
+    fut:  'Look for ㄹ or 을 right before 거예요.'
+  };
+  function draw(){
+    const it = items[i], form = it.w[it.t];
+    card.innerHTML = '<p class="counter">' + (i + 1) + ' of ' + items.length + '</p>' +
+      '<div class="em" aria-hidden="true">' + it.w.em + '</div>' +
+      '<p class="vbig" style="font-size:1.6rem">' + esc(form) + hearBtn(form) + '</p>' +
+      '<p class="prompt">When is this?</p><div class="timebtns">' +
+      TIMES.map(([k, lab]) => '<button type="button" data-t="' + k + '"' + (tries.includes(k) ? ' class="no" disabled' : '') + '>' + lab + '</button>').join('') + '</div>';
+  }
+  document.getElementById('startCheck').addEventListener('click', () => {
+    document.getElementById('s2check').style.display = 'none';
+    card.style.display = ''; draw();
+  });
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (!b || b.disabled) return;
+    const it = items[i], form = it.w[it.t];
+    if (b.dataset.t !== it.t){
+      tries.push(b.dataset.t); draw();
+      return sayIn('fb2', 'hint', 'Not that one.', 'Check the ending again. ' + WHY[b.dataset.t].replace('Look for', 'That stop would need'));
+    }
+    speak(form);
+    log.push(form + ' → ' + it.t + (tries.length ? '  (tried ' + tries.join(', ') + ' first)' : '  (first try)'));
+    tries = []; i++;
+    if (i < items.length){ sayIn('fb2', 'good', '✓ ' + esc(form), WHY[it.t]); draw(); return; }
+    clearFb('fb2');
+    const first = log.filter(l => l.includes('(first try)')).length;
+    card.innerHTML = '<p class="prompt">🎉 All ' + items.length + ' sorted.</p><p class="pen">' + first + ' of ' + items.length + ' on the first try.</p>';
+    LL.extra.s2 = 'Which time? ' + first + ' of ' + items.length + ' on the first try.\n' + log.join('\n');
+    LL.summary.s2 = first + ' of ' + items.length + ' first try';
+    document.getElementById('s2next').style.display = '';
+  });
+})();
+
+/* =============== PART 3 — build it (The Interrogation's one-step machine) =============== */
+const HINTS = {
+  tense:    ['Check the clock.', 'Look at the time word at the start and the strip above. Which ending lives at that stop?'],
+  noL:      ['A vowel stem needs its ㄹ.', 'This stem ends in a vowel, so something tucks under its last block before 거예요.'],
+  eulvowel: ['That bridge is only for consonants.', '을 is for a stem that ends in a consonant. This one ends in a vowel. What goes under the block instead?'],
+  noeul:    ['It needs a bridge.', 'This stem ends in a consonant, so something has to come between it and 거예요.'],
+  tuck:     ['Keep the verb whole.', 'This stem already has letters at the bottom. Don\'t swap them out; add after them.'],
+  lstem:    ['The ㄹ is already there.', 'This stem already ends in ㄹ. What does the chart say to add to an ㄹ stem?'],
+  deud:     ['듣다 is the odd one.', 'Before a vowel, the ㄷ in 듣다 turns into a different letter. Which one?'],
+  deud2:    ['Close, it needs one more piece.', 'Once 듣 changes its ㄷ, the stem ends in a consonant. What does a consonant stem add?'],
+  place:    ['Going, or doing?', '가다 always takes the "going to" particle, never the "something happens there" one.']
+};
+(function(){
+  const items = shuffle(C.machine.filter(x => !x.stretch)).concat(C.machine.filter(x => x.stretch));
+  const card = document.getElementById('mCard');
+  const log = []; let i = 0, tries = [], opts = [];
+  /* The time strip (tl:) lights the stop; the week strip (week:) is kept for other content. */
+  function vis(v){
+    if (v.startsWith('em:')) return '<div class="em" aria-hidden="true">' + v.slice(3) + '</div>';
+    if (v.startsWith('tl:')){
+      const [, t, em] = v.split(':');
+      const lab = { past:'yesterday', now:'now', future:'tomorrow' }[t];
+      return '<div class="em" aria-hidden="true">' + (em || '') + '</div><div class="tlstrip" role="img" aria-label="Time: ' + lab + '">' +
+        [['past','⏪ 어제'], ['now','▶ 지금'], ['future','⏩ 내일']].map(([k, l]) => '<span' + (k === t ? ' class="on"' : '') + '>' + l + '</span>').join('') + '</div>';
+    }
+    const n = +v.slice(5);
+    return '<div class="week" role="img" aria-label="' + n + ' of 7 days filled">' +
+      ['월','화','수','목','금','토','일'].map((d, k) => '<span class="day' + (k < n ? ' on' : '') + '"><b>' + (k < n ? '■' : '□') + '</b>' + d + '</span>').join('') + '</div>';
+  }
+  function newOpts(){ const it = items[i]; opts = shuffle([it.one.ans].concat(it.one.wrong.map(w => w[0]))); }
+  function draw(done){
+    const it = items[i];
+    card.innerHTML = '<p class="counter">' + (i + 1) + ' of ' + items.length + (it.stretch ? '<span class="star-tag">★ challenge</span>' : '') + '</p>' +
+      vis(it.vis) + '<p class="vbig" style="font-size:1.4rem">' + esc(it.en) + '</p>' +
+      (done ? '<span class="got">' + esc(it.one.ans) + '</span>' + hearBtn(it.one.ans) :
+      '<div class="opts left">' + opts.map(o => '<button type="button" data-o="' + esc(o) + '"' +
+        (tries.includes(o) ? ' class="no" disabled' : '') + '>' + esc(o) + '</button>').join('') + '</div>');
+  }
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-o]'); if (!b || b.disabled) return;
+    const it = items[i], pick = b.dataset.o;
+    if (pick !== it.one.ans){
+      tries.push(pick); draw();
+      const kind = (it.one.wrong.find(w => w[0] === pick) || ['', 'order'])[1];
+      const [hh, bb] = HINTS[kind]; return sayIn('fb3', 'hint', hh, bb);
+    }
+    speak(it.one.ans); draw(true);
+    log.push(it.en + ' → ' + it.one.ans + (tries.length ? '  (wrong taps: ' + tries.join(', ') + ')' : '  (first try)') + (it.stretch ? '  ★' : ''));
+    const lastOne = i === items.length - 1;
+    sayIn('fb3', 'good', '✓ ' + esc(it.one.ans), esc(it.note) +
+      '<div class="row" style="margin:.8rem 0 0"><button class="btn" type="button" id="m3go">' + (lastOne ? 'Finish this part' : 'Next one →') + '</button></div>');
+    document.getElementById('m3go').addEventListener('click', () => {
+      i++; tries = []; clearFb('fb3');
+      if (i < items.length){ newOpts(); draw(); return; }
+      const first = log.filter(l => l.includes('(first try)')).length;
+      card.innerHTML = '<p class="prompt">🎉 All ' + items.length + ' built.</p><p class="pen">' + first + ' of ' + items.length + ' with no wrong taps.</p>';
+      LL.extra.s3 = first + ' of ' + items.length + ' with no wrong taps.\n' + log.join('\n');
+      LL.summary.s3 = first + ' of ' + items.length + ' clean';
+      document.getElementById('s3next').style.display = '';
+    });
+  });
+  newOpts(); draw();
+})();
+
+/* =============== PART 4 — team radio (How Often?'s answer boxes + word chips) =============== */
+(function(){
+  const host = document.getElementById('ynHost');
+  host.innerHTML = C.yn.map((y, k) =>
+    '<p class="q"><strong>Q' + (k + 1) + '.</strong> <span class="ynq">' + esc(y.q) + ' ↗</span>' + hearBtn(y.q, 'd') +
+    '<br><span class="soft">' + esc(y.en) + '</span></p>' +
+    (y.open ? '' : '<div class="ynbtns"><button type="button" data-yn="네">네</button><button type="button" data-yn="아니요">아니요</button></div>') +
+    '<div class="abox"><p class="lab">My answer</p><textarea data-q="Q' + (k + 1) + '. ' + esc(y.q) + ' (' + esc(y.en) + ')" placeholder="' + (y.open ? 'Answer as Jiho, in the right time…' : 'Tap 네 or 아니요, then finish the sentence…') + '" rows="1"></textarea></div>').join('');
+  let last = host.querySelector('textarea');
+  document.getElementById('s4').addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA') last = e.target; });
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-yn]'); if (!b) return;
+    const row = b.parentElement, ta = row.nextElementSibling.querySelector('textarea');
+    row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    const rest = ta.value.replace(/^\s*(네|아니요)\s*,?\s*/, '');
+    ta.value = b.dataset.yn + ', ' + rest; last = ta;
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.dispatchEvent(new Event('input', { bubbles:true }));
+  });
+  const chips = document.getElementById('chips');
+  chips.innerHTML = C.chips.map(c => '<button type="button" class="chip" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('');
+  chips.addEventListener('mousedown', e => e.preventDefault());   /* keep the caret where it was */
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('[data-chip]'); if (!b || !last) return;
+    const s = last.selectionStart ?? last.value.length, t = b.dataset.chip;
+    const pre = last.value.slice(0, s), post = last.value.slice(s);
+    const ins = (pre && !/\s$/.test(pre) ? ' ' : '') + t + ' ';
+    last.value = pre + ins + post; last.focus();
+    last.setSelectionRange((pre + ins).length, (pre + ins).length);
+    last.dispatchEvent(new Event('input', { bubbles:true }));
+  });
+})();
+</script>
+<script type="application/json" id="qsummary">
+[
+ {
+  "title": "Part 1 - Pit-lane check: fifteen verbs",
+  "questions": [
+   "Match 15 emoji to their Korean verb (4 choices): 자다 일어나다 공부하다 운동하다 요리하다 게임하다 읽다 쓰다 그리다 사다 배우다 놀다 쉬다 타다 듣다."
+  ]
+ },
+ {
+  "title": "Part 2 - Three times",
+  "questions": [
+   "Flip 15 verb cards; each back shows past, present and future with audio (e.g. 놀았어요 / 놀아요 / 놀 거예요; 들었어요 / 들어요 / 들을 거예요).",
+   "Quick check: 12 forms, each sorted as yesterday, now or tomorrow."
+  ]
+ },
+ {
+  "title": "Part 3 - Build it",
+  "questions": [
+   "For 11 English sentences with a time strip, pick the right Korean: e.g. I'll read a book tomorrow → 내일 책을 읽을 거예요; I'll hang out with friends tomorrow → 내일 친구하고 놀 거예요; I listened to music yesterday → 어제 음악을 들었어요; I'm resting now → 지금 쉬어요.",
+   "★ Challenge: 어제 운동했어요. 내일 쉴 거예요."
+  ]
+ },
+ {
+  "title": "Part 4 - Team radio",
+  "questions": [
+   "Answer as Jiho from his schedule: Q1. 지호 씨, 어제 뭐 했어요? Q2. 지금 뭐 해요? Q3. 내일 뭐 할 거예요? Q4. 레이스 후에 뭐 할 거예요?"
+  ]
+ }
+]
+</script>
+<script src="../assets/student.js"></script>
+</body>
+</html>

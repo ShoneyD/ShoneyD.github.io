@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOR1B-L07 · Yesterday, Today, Tomorrow</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">KOR1B-L07</p>
+  <h1 id="pagetitle">Korean 1B · Lesson 7</h1>
+  <p class="sub" id="pagesub">Yesterday, Today, Tomorrow.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== INTRODUCE THE CONCEPT ===================== -->
+  <p class="partsep" data-partsep="intro">Introduce the Concept</p>
+
+  <section class="stage" data-part="intro" id="i1" data-title="The warm-up lap">
+    <button class="donebar" onclick="LL.toggle('i1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; The warm-up lap</strong>
+      <span class="sum" id="sum-i1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; The warm-up lap</h2>
+
+      <p>From memory, no peeking: a place you go <strong>every week</strong>, and <strong>how</strong> you get there.</p>
+
+      <p class="q"><strong>Q1.</strong> 🔁🚌 Every week, and how.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 저는 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q1. 🔁🚌 Every week, and how." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One sentence typed with 다녀요 and 로 or 으로.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="intro" id="i2" data-title="Fifteen verbs, three times">
+    <button class="donebar" onclick="LL.toggle('i2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Fifteen verbs, three times</strong>
+      <span class="sum" id="sum-i2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Fifteen verbs, three times</h2>
+
+      <p>Same verb, three times. The <strong>ending</strong> is the clock.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 190" role="img" aria-label="A timeline arrow from left to right with three stops. Left stop, labelled 어제, yesterday, with a rewind sign: 게임했어요, I played games. Middle stop, labelled 지금, now, with a play sign: 게임해요, I'm playing games. Right stop, labelled 내일, tomorrow, with a fast-forward sign: 게임할 거예요, I will play games.">
+  <line x1="30" y1="95" x2="610" y2="95" stroke-width="5" style="stroke:var(--line)"/>
+  <polygon points="610,83 632,95 610,107" style="fill:var(--line)"/>
+  <circle cx="110" cy="95" r="16" style="fill:var(--warn)"/>
+  <circle cx="320" cy="95" r="16" style="fill:var(--calm)"/>
+  <circle cx="530" cy="95" r="16" style="fill:var(--accent)"/>
+  <text x="110" y="45" text-anchor="middle" font-size="26" style="fill:var(--ink)">⏪ 어제</text>
+  <text x="320" y="45" text-anchor="middle" font-size="26" style="fill:var(--ink)">▶ 지금</text>
+  <text x="530" y="45" text-anchor="middle" font-size="26" style="fill:var(--ink)">⏩ 내일</text>
+  <text x="110" y="70" text-anchor="middle" font-size="14" style="fill:var(--soft)">yesterday</text>
+  <text x="320" y="70" text-anchor="middle" font-size="14" style="fill:var(--soft)">now</text>
+  <text x="530" y="70" text-anchor="middle" font-size="14" style="fill:var(--soft)">tomorrow</text>
+  <text x="110" y="145" text-anchor="middle" font-size="24" style="fill:var(--ink)">게임<tspan font-weight="700" style="fill:var(--warn)">했어요</tspan></text>
+  <text x="320" y="145" text-anchor="middle" font-size="24" style="fill:var(--ink)">게임<tspan font-weight="700" style="fill:var(--calm)">해요</tspan></text>
+  <text x="530" y="145" text-anchor="middle" font-size="24" style="fill:var(--ink)">게임<tspan font-weight="700" style="fill:var(--accent)">할 거예요</tspan></text>
+  <text x="110" y="172" text-anchor="middle" font-size="14" style="fill:var(--soft)">I played games</text>
+  <text x="320" y="172" text-anchor="middle" font-size="14" style="fill:var(--soft)">I'm playing games</text>
+  <text x="530" y="172" text-anchor="middle" font-size="14" style="fill:var(--soft)">I'll play games</text>
+</svg>
+      <figcaption>You already know the first two. <strong>ㄹ 거예요</strong> is new: it sends any verb into tomorrow.</figcaption>
+      </figure>
+
+      <p>To make the future, look at the <strong>last block of the stem</strong> (the verb minus 다). The same last-sound rule you use for 이/가 and 로/으로.</p>
+
+      <figure class="dia">
+<table style="border-collapse:collapse;max-width:620px;margin:0 auto;font-size:1.1rem">
+  <tr><th style="padding:.4rem .7rem;border:1px solid var(--line)">Stem ends in…</th><th style="padding:.4rem .7rem;border:1px solid var(--line)">Do this</th><th style="padding:.4rem .7rem;border:1px solid var(--line)">Examples</th></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">a vowel</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">tuck <strong>ㄹ</strong> under it</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">가 → <strong>갈</strong> 거예요 · 하 → <strong>할</strong> 거예요</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">a consonant</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">add <strong>을</strong></td><td style="padding:.4rem .7rem;border:1px solid var(--line)">먹 → 먹<strong>을</strong> 거예요 · 읽 → 읽<strong>을</strong> 거예요</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">ㄹ already</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">nothing to add</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">놀 → <strong>놀</strong> 거예요</td></tr>
+  <tr><td style="padding:.4rem .7rem;border:1px solid var(--line)">듣다 (the odd one)</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">ㄷ becomes ㄹ</td><td style="padding:.4rem .7rem;border:1px solid var(--line)">들<strong>을</strong> 거예요 · 들었어요 · 들어요</td></tr>
+</table>
+      <figcaption>Written 거예요, said <strong>꺼</strong>예요: 할 거예요 sounds like <em>hal-kkeo-ye-yo</em>.</figcaption>
+      </figure>
+
+      <p>Your fifteen verbs. Race Weekend drills them, so just read across once with your teacher.</p>
+
+      <figure class="dia">
+<table style="border-collapse:collapse;max-width:680px;margin:0 auto;font-size:1rem">
+  <tr><th style="padding:.3rem .5rem;border:1px solid var(--line)"></th><th style="padding:.3rem .5rem;border:1px solid var(--line)">Verb</th><th style="padding:.3rem .5rem;border:1px solid var(--line)">⏪ 어제</th><th style="padding:.3rem .5rem;border:1px solid var(--line)">▶ 지금</th><th style="padding:.3rem .5rem;border:1px solid var(--line)">⏩ 내일</th></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">😴</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">자다 <span style="color:var(--soft)">sleep</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">잤어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">자요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">잘 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">⏰</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">일어나다 <span style="color:var(--soft)">get up</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">일어났어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">일어나요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">일어날 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">📚</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">공부하다 <span style="color:var(--soft)">study</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">공부했어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">공부해요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">공부할 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🏋️</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">운동하다 <span style="color:var(--soft)">work out</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">운동했어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">운동해요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">운동할 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🍳</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">요리하다 <span style="color:var(--soft)">cook</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">요리했어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">요리해요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">요리할 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🎮</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">게임하다 <span style="color:var(--soft)">play games</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">게임했어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">게임해요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">게임할 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">📖</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">읽다 <span style="color:var(--soft)">read</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">읽었어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">읽어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">읽을 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">✍️</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쓰다 <span style="color:var(--soft)">write</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">썼어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">써요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쓸 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🎨</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">그리다 <span style="color:var(--soft)">draw</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">그렸어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">그려요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">그릴 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🛍️</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">사다 <span style="color:var(--soft)">buy</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">샀어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">사요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">살 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🧑‍🏫</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">배우다 <span style="color:var(--soft)">learn</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">배웠어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">배워요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">배울 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🎉</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">놀다 <span style="color:var(--soft)">hang out, play</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">놀았어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">놀아요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)"><strong>놀 거예요</strong></td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🛋️</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쉬다 <span style="color:var(--soft)">rest</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쉬었어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쉬어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">쉴 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🚲</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">타다 <span style="color:var(--soft)">ride, take</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)">탔어요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">타요</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">탈 거예요</td></tr>
+  <tr><td style="padding:.3rem .5rem;border:1px solid var(--line)">🎧</td><td style="padding:.3rem .5rem;border:1px solid var(--line)">듣다 <span style="color:var(--soft)">listen</span></td><td style="padding:.3rem .5rem;border:1px solid var(--line)"><strong>들었어요</strong></td><td style="padding:.3rem .5rem;border:1px solid var(--line)"><strong>들어요</strong></td><td style="padding:.3rem .5rem;border:1px solid var(--line)"><strong>들을 거예요</strong></td></tr>
+</table>
+      <figcaption>Bold = the two odd ones. 놀다 already has its ㄹ. 듣다 swaps ㄷ for ㄹ.</figcaption>
+      </figure>
+
+      <p>Try one. 먹다 (eat), tomorrow:</p>
+
+      <p class="q"><strong>Q2.</strong> ⏩ 내일 피자를 ___.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <select data-q="Q2. ⏩ 내일 피자를 ___." data-right="rwxr4k">
+          <option value="">&mdash; pick one &mdash;</option>
+          <option value="먹었어요">먹었어요</option>
+          <option value="멀 거예요">멀 거예요</option>
+          <option value="머글 거예요">머글 거예요</option>
+          <option value="먹을 거예요">먹을 거예요</option>
+          <option value="None of these — I’ll write my own" data-other>None of these — I’ll write my own</option>
+        </select>
+        <input type="text" class="writein" data-writein autocomplete="off" data-q="Q2. ⏩ 내일 피자를 ___. — my own answer" placeholder="Write your own answer here&hellip;" aria-label="My own answer"></div>
+      <div class="worked" data-for="머글 거예요" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Great ear: that's exactly how it sounds, because the ㄱ slides over. But spelling keeps the verb's own block whole.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Write 먹 first, untouched. What does a consonant stem add after it?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="멀 거예요" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>That's the vowel-stem move, tucking ㄹ under the block, but 먹 already has something at the bottom.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Look under the ㅓ in 먹. Is the bottom slot empty or full?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+      <div class="worked" data-for="먹었어요" hidden>
+        <p class="lab">Not quite &mdash; here&rsquo;s why</p>
+        <p>Good form, wrong time: that's the past, and 내일 points forward.</p>
+        <p class="worked-hint"><strong>Hint:</strong> Find 내일 on the timeline. Which ending lives there?</p>
+        <p class="worked-try">Good try. Have another look and pick again &uarr;</p>
+      </div>
+
+      <p>Why that one? Point at the letter that decided it.</p>
+
+      <p class="q"><strong>Q3.</strong> Why that ending?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 먹 ends in ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q3. Why that ending?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Your teacher moves a hand behind, at the chest, or out in front and says a verb. You say it in that time, out loud. Then swap: <strong>you</strong> move the hand and your teacher answers.</p>
+      </div>
+
+      <p class="q"><strong>Q4.</strong> 🎙️ The hand game. (Said out loud with your teacher.)</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q4. 🎙️ The hand game. (Said out loud with your teacher.)" data-said placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One future form picked, and one sentence on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('i2')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== INDEPENDENT MASTERY ===================== -->
+  <p class="partsep" data-partsep="mastery">Independent Mastery</p>
+
+  <section class="stage" data-part="mastery" id="m1" data-title="Spot tomorrow">
+    <button class="donebar" onclick="LL.toggle('m1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Spot tomorrow</strong>
+      <span class="sum" id="sum-m1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Spot tomorrow</h2>
+
+      <p>Jiho is a rookie F1 driver. This is his team radio. Only the first sentence has a time word, so you have to read the <strong>endings</strong>. <em>(연습하다 = practice. 레이스 = race. 전에 = before. 후에 = after.)</em></p>
+
+      <p>Tap the <strong>three verbs</strong> that are about tomorrow.</p>
+
+      <p class="q"><strong>Q5.</strong> Tap the three verbs about tomorrow.</p>
+      <div class="abox ty-box" data-ty-box="mark" data-cfg="{&quot;pick&quot;: 3}"><p class="lab">Tap 3 words</p>
+        <div class="ty-passage"><span class="ty-u" data-i="1">어제</span> <span class="ty-u" data-i="2">연습했어요.</span><br><span class="ty-u" data-i="3">지금</span> <span class="ty-u" data-i="4">쉬어요.</span><br><span class="ty-u" data-i="5">내일</span> <span class="ty-u" data-i="6">레이스를</span> <span class="ty-u" data-i="7">할</span> <span class="ty-u" data-i="8">거예요.</span><br><span class="ty-u" data-i="9">레이스</span> <span class="ty-u" data-i="10">전에</span> <span class="ty-u" data-i="11">음악을</span> <span class="ty-u" data-i="12">들을</span> <span class="ty-u" data-i="13">거예요.</span><br><span class="ty-u" data-i="14">레이스</span> <span class="ty-u" data-i="15">후에</span> <span class="ty-u" data-i="16">친구하고</span> <span class="ty-u" data-i="17">놀</span> <span class="ty-u" data-i="18">거예요.</span></div>
+        <textarea class="ty-hide" data-ty="mark" data-q="Q5. Tap the three verbs about tomorrow." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q6.</strong> How did you know those were tomorrow?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I knew because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. How did you know those were tomorrow?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three words tapped, and one sentence on how you knew.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m2" data-title="Fix the timeline">
+    <button class="donebar" onclick="LL.toggle('m2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Fix the timeline</strong>
+      <span class="sum" id="sum-m2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Fix the timeline</h2>
+
+      <p>Jiho's diary. Each time word sets the clock, and <strong>two</strong> sentences have the wrong ending for their time. Tap them, then press Check.</p>
+
+      <p class="q"><strong>Q7.</strong> Tap the two sentences with the wrong time.</p>
+      <div class="abox ty-box ty-fix" data-ty-box="fix" data-cfg="{&quot;unit&quot;: &quot;sentence&quot;}" data-salt="ab0c861b" data-right="5nowl5,5nowlb"><p class="lab">Find what needs fixing</p>
+        <div class="ty-passage"><span class="ty-u" data-i="1"><span class="ty-n">1</span>어제 레이스를 봤어요.</span> <span class="ty-u" data-i="2"><span class="ty-n">2</span>어제 피자를 먹을 거예요.</span> <span class="ty-u" data-i="3"><span class="ty-n">3</span>지금 숙제를 해요.</span> <span class="ty-u" data-i="4"><span class="ty-n">4</span>내일 체육관에 갔어요.</span> <span class="ty-u" data-i="5"><span class="ty-n">5</span>내일 운동할 거예요.</span></div>
+        <textarea class="ty-hide" data-ty="fix" data-q="Q7. Tap the two sentences with the wrong time." tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p>Now rewrite <strong>both</strong> so the ending matches the time word.</p>
+
+      <p class="q"><strong>Q8.</strong> Rewrite the two broken sentences.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. Rewrite the two broken sentences." placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Two broken sentences found and rewritten.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m3" data-title="The spelling fight">
+    <button class="donebar" onclick="LL.toggle('m3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; The spelling fight</strong>
+      <span class="sum" id="sum-m3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; The spelling fight</h2>
+
+      <p>Two of Jiho's friends texted the same plan, spelled two ways. Which one is right?</p>
+
+      <p class="q"><strong>Q9.</strong> Which text is spelled right?</p>
+      <div class="abox ty-box" data-ty-box="judge"><p class="lab">Pick the stronger one</p>
+        <div class="ty-judge">
+          <div class="ty-card" data-v="A"><span class="ty-lab">Version A</span><p>내일 친구하고 놀을 거예요.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+          <div class="ty-card" data-v="B"><span class="ty-lab">Version B</span><p>내일 친구하고 놀 거예요.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+        </div>
+        <textarea class="ty-hide" data-ty="judge" data-q="Q9. Which text is spelled right?" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q10.</strong> Why is that one right?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 놀다 already ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q10. Why is that one right?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One version picked and one sentence on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="mastery" id="m4" data-title="Your three days">
+    <button class="donebar" onclick="LL.toggle('m4')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Your three days</strong>
+      <span class="sum" id="sum-m4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Your three days</h2>
+
+      <p>One true sentence per box. Use a verb from today if you can, and put the time word first.</p>
+
+      <p class="q"><strong>Q11.</strong> ⏪ Yesterday. What did you do?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 어제 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q11. ⏪ Yesterday. What did you do?" data-name="yesterday" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q12.</strong> ▶ Right now, or today. What are you doing?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 지금 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. ▶ Right now, or today. What are you doing?" data-name="today" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q13.</strong> ⏩ Tomorrow. What will you do?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 내일 ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. ⏩ Tomorrow. What will you do?" data-name="tomorrow" placeholder="Type here…" rows="3"></textarea>
+        <div class="ty-self" data-self="1v2xjc1"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>My verb ends in ㄹ 거예요 or 을 거예요</span></label><label><input type="checkbox" data-own-save> <span>I checked the last letter of the stem</span></label><label><input type="checkbox" data-own-save> <span>I put 내일 first</span></label><p class="ty-all"></p></div></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>내일 친구하고 커피숍에서 놀 거예요. 그리고 그림을 그릴 거예요.</p></div>
+      </div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three true sentences, one per box, each with its time word and the matching ending.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('m4')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOMEWORK ===================== -->
+  <p class="partsep" data-partsep="homework">Homework</p>
+
+  <section class="stage" data-part="homework" id="h1" data-title="Your three days, again">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your three days, again</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your three days, again</h2>
+
+      <p>Click the button to bring back your three sentences from class. Then <strong>change one word in each</strong> so it's a brand-new sentence.</p>
+
+      <p class="q"><strong>Q14.</strong> Three new lines: yesterday, today, tomorrow.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q14. Three new lines: yesterday, today, tomorrow." data-seed="yesterday | today | tomorrow" placeholder="Type here…" rows="6"></textarea></div>
+
+      <p>Ask your teacher a question for next class, about <strong>tomorrow</strong> or <strong>the weekend</strong>. <em>(주말 = weekend. 뭐 = what.)</em></p>
+
+      <p class="q"><strong>Q15.</strong> A question for your teacher, in the future.</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q15. A question for your teacher, in the future." placeholder="Type here…" rows="3"></textarea></div>
+
+      <p><strong>Every day until next class (about 6 minutes):</strong></p>
+
+      <ol>
+        <li>One lap of <strong>Hangul Sprint</strong> (the link is in Canvas). Pick the 👂 hear-it lane at least twice this week.</li>
+        <li>In your <strong>paper journal</strong>, three lines: one 어제, one 오늘, one 내일. By hand, not typed.</li>
+        <li>Sunday: one photo of the week's pages, uploaded to the journal assignment.</li>
+      </ol>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Three new lines below (one word changed in each), then a Hangul Sprint and three journal lines every day until next class.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Three times on one card &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">⏪ Past (어제)</td><td>stem + 았어요/었어요/했어요: 먹었어요 · 갔어요 · 공부했어요</td></tr>
+      <tr><td class="h">▶ Present (지금)</td><td>stem + 아요/어요/해요: 먹어요 · 가요 · 공부해요</td></tr>
+      <tr><td class="h">⏩ Future (내일)</td><td>stem + ㄹ 거예요 / 을 거예요: 갈 거예요 · 먹을 거예요 · 공부할 거예요</td></tr>
+      <tr><td class="h">Stem ends in a vowel</td><td>add ㄹ to the bottom of the block: 가 → 갈 거예요 · 자 → 잘 거예요 · 하 → 할 거예요</td></tr>
+      <tr><td class="h">Stem ends in a consonant</td><td>add 을: 먹 → 먹을 거예요 · 읽 → 읽을 거예요</td></tr>
+      <tr><td class="h">Stem ends in ㄹ</td><td>it already has its ㄹ, so just add 거예요: 놀 → 놀 거예요 (not 놀을)</td></tr>
+      <tr><td class="h">듣다 (the odd one)</td><td>ㄷ turns into ㄹ before a vowel: 들을 거예요 · 들었어요 · 들어요</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;">It's written 거예요 but said 꺼예요: 할 거예요 sounds like hal-kkeo-ye-yo.</p>
+    <p style="font-size:.94rem;color:var(--soft);margin:.5rem 0 0;">오늘 (today) works with all three. 지금 (now) is always the present.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Korean 1B · Lesson 7";
+const LESSON_ID = "KOR1B-L07";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "K5-1": "Recognise and say 15 everyday activity verbs.",
+  "K5-2": "Make the future with -(으)ㄹ 거예요, choosing ㄹ, 을 or nothing from the stem (including 놀다 and 듣다).",
+  "K5-3": "Choose past, present or future from the time (어제, 지금, 내일) and say what you did, are doing and will do.",
+  "K5-4": "Read and type Hangul words faster."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:5 },
+  { label:"Warm-up, then three times and ㄹ 거예요", mins:12, part:"intro" },
+  { label:"Hangul Sprint", mins:5 },
+  { label:"Race Weekend", mins:10 },
+  { label:"Lab trials: fix the timeline", mins:13, part:"mastery" },
+  { label:"Start homework together", mins:5, part:"homework" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  intro: { title: "Introduce the Concept", sub: "A quick warm-up, then fifteen verbs and the ending that sends them into tomorrow.", sheet: true, outcomes: ["K5-1", "K5-2", "K5-3"] },
+  mastery: { title: "Independent Mastery", sub: "Four lab trials: spot tomorrow, fix the timeline, settle a spelling fight, then your own three days.", sheet: false, outcomes: ["K5-2", "K5-3"] },
+  homework: { title: "Homework", sub: "Your three days again with one word changed, then a Hangul Sprint and three journal lines every day.", sheet: true, outcomes: ["K5-3", "K5-4"] }
+};
+
+const REWARDS = {
+  i1:{star:"★",msg:"Warm-up done. Unit 4 is still in there."},
+  i2:{star:"★",msg:"Fifteen verbs, and a whole new time zone: tomorrow."},
+  m1:{star:"★",msg:"You can hear tomorrow in an ending now."},
+  m2:{star:"★",msg:"Timeline fixed. The clock and the ending match again."},
+  m3:{star:"★",msg:"Settled. You know the ㄹ rule better than half the internet."},
+  m4:{star:"★",msg:"Yesterday, today and tomorrow, all yours, all in Korean."},
+  h1:{star:"★",msg:"Homework started before class even ended."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/race-weekend-three-days.jpg", "alt": "A storybook race weekend in three scenes flowing left to right: practice laps at dawn, a driver resting in the garage with headphones, and a sunny race start with flags"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "lab";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/types.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
