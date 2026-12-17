@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<!--
+  LESSON LAB — hosted lesson page shell. ONE file per lesson.
+
+  WHY THIS EXISTS
+  A Canvas assignment description displays content; it cannot accept typing. So
+  anything with an answer box has to be hosted for the fields to work. Read
+  references/hosting.md before building from this — it carries the whole model.
+
+  WHY ONE FILE PER LESSON, NOT PER SECTION
+  A file per graded section means four uploads a lesson. This page holds every
+  written part and scopes itself by query string:
+
+      ?part=intro      → Introduce the Concept
+      ?part=mastery    → Independent Mastery
+      ?part=homework   → Homework
+      (no parameter)   → everything, in order — teacher preview
+
+  The student sees only her assignment's part, and the turn-in button collects
+  only that part, titled so the gradebook entry is unambiguous. An unrecognised
+  part shows everything rather than a blank page.
+
+  STUDENT-NEUTRAL, ALWAYS. This lives in a public repo. Named by course and
+  lesson — no student name, no teacher notes, no grades, no run sheet.
+
+  TO BUILD ONE
+    1. Set LESSON_ID, OUTCOMES and PARTS.
+    2. One <section class="stage"> per part-step, with data-part and data-title.
+    3. Written answers: <textarea data-q="the full question, written out">.
+       Short answers: <input data-q="...">. The data-q text is what appears in
+       the submission, so write it to read on its own two weeks later.
+    4. Register a REWARDS entry per stage.
+    5. Advance ONLY on an explicit button. Never on a timer.
+
+  RULES
+    - Everything inline. No external CSS, JS, or fonts.
+    - No localStorage here — assets/student.js does saving centrally.
+    - Reference sheet OFF in mastery; if that removes the student's only way to
+      type the notation, give click-to-insert keys instead. See hosting.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENG9AH-L07 · The Banned Book Hearing Part 1</title>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<style>
+/* Rules specific to this lesson. The shared sheet is linked above. */
+
+.parthead{ background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:10px;
+        padding:.75rem 1.1rem; margin:0 0 1.25rem; font-size:.9rem }
+
+.parthead strong{ display:block; font-size:.75rem; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--accent); margin-bottom:.15rem }
+
+.row{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:0 0 1rem }
+
+.minirow{ display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+        background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.7rem 1rem; margin:0 0 .7rem }
+
+.minirow .big{ font-size:2.4rem; font-weight:700; line-height:1; min-width:3.6rem; text-align:center }
+
+.minirow .meaning{ font-size:.85rem; color:var(--soft); min-width:9rem }
+
+.minirow label{ font-size:.9rem; color:var(--soft) }
+
+.minirow input{ font:inherit; font-size:1rem; padding:.4rem .6rem; border-radius:8px;
+        border:2px dashed var(--field-line); background:var(--field); color:var(--ink); width:9rem }
+
+.minirow input:focus{ border-style:solid; border-color:var(--accent); outline:none }
+
+details.check,details.sheet{ border:1px solid var(--line); border-radius:8px;
+        background:var(--card); padding:.85rem 1.1rem; margin:1rem 0 }
+
+details.check summary,details.sheet summary{ font-weight:700; cursor:pointer; color:var(--accent) }
+
+details.check p{ margin:.75rem 0 0; font-size:.96rem }
+
+details.check .big{ font-size:1.5rem; font-weight:700; vertical-align:-.15rem }
+
+details.sheet td{ border:1px solid var(--line); padding:.35rem .6rem }
+
+details.sheet td.g{ font-size:1.6rem; font-weight:700; text-align:center; width:3rem }
+
+.keys{ background:var(--card); border:1px solid var(--line); border-radius:8px;
+        padding:.75rem 1rem; margin:0 0 1.1rem }
+
+.keys .lab{ font-size:.75rem; font-weight:700; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--soft); margin:0 0 .5rem }
+
+.keyrow{ display:flex; gap:.4rem; flex-wrap:wrap }
+
+.keyrow button{ font:inherit; font-size:1.5rem; font-weight:700; cursor:pointer;
+        width:2.9rem; height:2.9rem; line-height:1; border-radius:8px;
+        border:1px solid var(--line); background:var(--field); color:var(--ink) }
+
+.keyrow button:hover{ border-color:var(--accent); background:var(--accent-soft) }
+
+/* --- added by render_lesson.py: rules the shared sheet does not carry --- */
+
+mark{ background:var(--hl); color:inherit; padding:0 .15em; border-radius:3px }
+
+a{ color:var(--accent) }
+
+.abox select,.abox input{ font:inherit; font-size:1rem; padding:.55rem .6rem; border-radius:8px;
+        border:0; background:transparent; color:var(--ink); width:100%; max-width:100% }
+
+.abox select{ border:2px dashed var(--field-line); background:var(--field) }
+
+.abox select:focus,.abox input:focus{ outline:none }
+
+figure.dia{ margin:1.5rem 0 }
+
+figure.dia svg{ display:block; width:100%; height:auto; margin:0 auto }
+
+figure.dia figcaption{ font-size:.86rem; color:var(--soft); text-align:center; margin-top:.45rem }
+
+figure.photo{ margin:1.5rem 0; text-align:center }
+
+figure.photo img{ max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
+
+figure.photo figcaption{ font-size:.82rem; color:var(--soft); margin-top:.4rem }
+
+.note{ background:var(--card); border:1px solid var(--line); border-radius:10px;
+        padding:.8rem 1.05rem; margin:1.25rem 0; font-size:.96rem }
+
+.note p{ margin:0 }
+
+details.sheet td.h{ font-weight:700; color:var(--accent); white-space:nowrap }
+
+/* a bank entry longer than one character is a word or a phrase, not a letter —
+   it needs a button that grows instead of a square one it overflows */
+.keyrow button.wide{ width:auto; min-width:2.9rem; padding:0 .75rem; font-size:1.05rem;
+        font-weight:600 }
+
+.scroller{ overflow-x:auto }
+
+/* > live blocks (Dec 2026): a step done out loud with Sean */
+.live{ border:2px solid var(--accent-line); background:var(--accent-soft); border-radius:10px;
+        padding:.7rem 1rem; margin:1.1rem 0 }
+
+.live .lab{ color:var(--accent); font-weight:700; margin:0 0 .3rem }
+
+.live p{ margin:.25rem 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="lessonid" id="lessonid">ENG9AH-L07</p>
+  <h1 id="pagetitle">Honors English 9A · Lesson 7</h1>
+  <p class="sub" id="pagesub">The Banned Book Hearing Part 1.</p>
+
+  <div class="outcomes" id="outcomes">
+    <p class="lab">What you'll be able to do</p>
+    <ul id="outcomelist"></ul>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <p class="lab">Today's plan</p>
+    <ol id="agendalist"></ol>
+  </div>
+
+  <div class="earned" id="earned" role="status" aria-live="polite"></div>
+
+  <div class="steps">
+    <p>How this works</p>
+    <ol>
+      <li>Answer one part, then press the green button when you're ready for the next.</li>
+      <li>Nothing is timed. Press a finished part's green bar to reopen and change it.</li>
+      <li>At the end, one button copies everything for your Canvas submission.</li>
+    </ol>
+  </div>
+
+  <!-- ===================== HONORS EXTENSION ===================== -->
+  <p class="partsep" data-partsep="honors">Honors Extension</p>
+
+  <section class="stage" data-part="honors" id="h1" data-title="Your gut verdict">
+    <button class="donebar" onclick="LL.toggle('h1')">
+      <span class="tick">&#10003;</span> <strong>Part 1 &mdash; Your gut verdict</strong>
+      <span class="sum" id="sum-h1"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 1 &mdash; Your gut verdict</h2>
+
+      <p>Before you see any evidence: a parent says a book in the school library is <strong>dangerous for kids</strong>. Who should get the final say? Drag the dot. There's no wrong place for it.</p>
+
+      <figure class="dia">
+<svg viewBox="0 0 640 150" width="100%" style="max-width:40rem;display:block;margin:1rem auto" role="img" aria-label="A balance scale. On the left pan, a family: parents. On the right pan, a stack of books: teachers and librarians. A question mark sits above the middle.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle">
+    <line x1="320" y1="40" x2="320" y2="130" stroke="var(--ink)" stroke-width="5"/>
+    <rect x="270" y="126" width="100" height="12" rx="6" fill="var(--ink)"/>
+    <line x1="120" y1="50" x2="520" y2="50" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="320" cy="50" r="9" fill="var(--accent)"/>
+    <text x="320" y="30" font-size="26" font-weight="bold" fill="var(--accent)">?</text>
+    <line x1="120" y1="50" x2="120" y2="80" stroke="var(--soft)" stroke-width="2"/>
+    <path d="M60 80 h120 a60 22 0 0 1 -120 0z" fill="var(--calm-soft)" stroke="var(--calm)" stroke-width="3"/>
+    <text x="120" y="78" font-size="26">👪</text>
+    <text x="120" y="124" font-size="14" font-weight="bold" fill="var(--ink)">Parents</text>
+    <line x1="520" y1="50" x2="520" y2="80" stroke="var(--soft)" stroke-width="2"/>
+    <path d="M460 80 h120 a60 22 0 0 1 -120 0z" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="3"/>
+    <text x="520" y="78" font-size="26">📚</text>
+    <text x="520" y="124" font-size="14" font-weight="bold" fill="var(--ink)">Teachers &amp; librarians</text>
+  </g>
+</svg>
+      <figcaption>Two groups who both say they're protecting kids. Who gets the last word?</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q1.</strong> Who should get the final say about a book in the school library?</p>
+      <div class="abox ty-box" data-ty-box="scale" data-cfg="{&quot;ends&quot;: [&quot;Parents decide&quot;, &quot;Teachers and librarians decide&quot;], &quot;steps&quot;: 10}"><p class="lab">Where do you stand?</p>
+        <div class="ty-scale unset"><div class="ty-ends"><span>Parents decide</span><span>Teachers and librarians decide</span></div><input type="range" min="1" max="10" step="1" value="5" data-own-save aria-label="Parents decide to Teachers and librarians decide"><div class="ty-ticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div><p class="ty-now"></p></div>
+        <textarea class="ty-hide" data-ty="scale" data-q="Q1. Who should get the final say about a book in the school library?" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q2.</strong> Why did you put the dot there? One or two sentences.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; I put it there because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q2. Why did you put the dot there? One or two sentences." data-name="gut" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The dot placed and one or two sentences on why.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h1')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="honors" id="h2" data-title="Pick your book">
+    <button class="donebar" onclick="LL.toggle('h2')">
+      <span class="tick">&#10003;</span> <strong>Part 2 &mdash; Pick your book</strong>
+      <span class="sum" id="sum-h2"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 2 &mdash; Pick your book</h2>
+
+      <p>All seven of these have been challenged or banned in American schools. You've chosen <strong>The Hate U Give</strong> (2017). You can still swap, but the Evidence Locker below was built for <em>The Hate U Give</em>.</p>
+
+      <figure class="dia">
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.93rem">
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">📕 <i>Brave New World</i> (1932)</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">🐷 <i>Animal Farm</i> (1945)</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🧢 <i>The Catcher in the Rye</i> (1951)</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">🔥 <i>Fahrenheit 451</i> (1953)</td></tr>
+<tr><td style="padding:.45rem;border-bottom:1px solid var(--line)">🐦 <i>To Kill a Mockingbird</i> (1960)</td><td style="padding:.45rem;border-bottom:1px solid var(--line)">🍎 <i>The Giver</i> (1993)</td></tr>
+<tr><td colspan="2" style="padding:.55rem;background:var(--accent-soft);font-weight:bold">⭐ <i>The Hate U Give</i> (2017): your pick</td></tr>
+</table>
+      <figcaption>Seven books, nine decades apart, all challenged. That alone tells you something about the question.</figcaption>
+      </figure>
+
+      <p class="q"><strong>Q3.</strong> Which book are you taking to the hearing?</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q3. Which book are you taking to the hearing?" data-name="book" placeholder="The Hate U Give"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One book named.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h2')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="honors" id="h3" data-title="Build the timeline">
+    <button class="donebar" onclick="LL.toggle('h3')">
+      <span class="tick">&#10003;</span> <strong>Part 3 &mdash; Build the timeline</strong>
+      <span class="sum" id="sum-h3"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 3 &mdash; Build the timeline</h2>
+
+      <p><strong>The Evidence Locker.</strong> Eight real events, <strong>out of order</strong>. Read each card. Notice the 👤 / 👥 / 🗳️ line: that's <strong>who decided</strong>.</p>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.7rem;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.9rem;line-height:1.5">
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>A · Nov 2017 · Katy, Texas</b><br>At a school board meeting, a parent reads parts of the book aloud and complains about its language. The superintendent pulls every copy from the district's junior high and high school libraries, before any review.<br><b>👤 One person: the superintendent.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>B · 2009 · Oakland, California</b><br>Oscar Grant, an unarmed 22-year-old, is shot and killed by a transit police officer. In Mississippi, college student Angie Thomas writes a short story about a girl whose friend is shot. It grows into the novel.<br><b>— Not a decision: where the book began.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>C · Summer 2018 · Mount Pleasant, South Carolina</b><br>A police union asks Wando High School to drop the book from a 9th-grade summer reading list. The school reviews it, keeps it, and grows the list from 4 choices to 8.<br><b>👥 The school, after a review.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>D · Feb 2017 · everywhere</b><br><i>The Hate U Give</i> is published. It goes straight to #1 on the New York Times young-adult bestseller list.<br><b>— Not a decision: the book arrives.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>E · Jan 2018 · Katy, Texas</b><br>The book goes back into Katy's high school libraries while a committee reviews it, but a student needs a parent's permission to check it out.<br><b>👥 The district: a restriction, not a ban.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>F · Oct 2018 · movie theaters</b><br>The film version comes out. Millions more people now know the story.<br><b>— Not a decision: the audience grows.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>G · Apr 2021 · the whole country</b><br>After the protests of summer 2020, the American Library Association names it one of the 10 most challenged books of 2020, its third time on the list (2017, 2018, 2020). Main reasons: profanity, and a message people called anti-police.<br><b>📊 Not a decision: a count of challenges.</b></div>
+<div style="border:2px solid var(--line);border-radius:.7rem;padding:.7rem;background:var(--card)"><b>H · Jan 2022 · ROWVA, Illinois</b><br>After parents complain, the school board votes 4–2: teachers may no longer teach the book in 9th-grade English, but it stays in the school library.<br><b>🗳️ An elected board, by vote.</b></div>
+</div>
+
+      <p class="q"><strong>Q4.</strong> Put the eight events in time order, earliest first.</p>
+      <div class="abox ty-box" data-ty-box="rank"><p class="lab">Put them in order</p>
+        <div class="ty-ends"><span>&#11014; earliest</span></div>
+        <ol class="ty-rank">
+          <li class="ty-ri" data-item="B · Oscar Grant is shot; Thomas writes a short story"><span class="ty-pos"></span><span class="ty-txt">B · Oscar Grant is shot; Thomas writes a short story</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="E · Katy returns it, with parent permission"><span class="ty-pos"></span><span class="ty-txt">E · Katy returns it, with parent permission</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="A · Katy&#x27;s superintendent pulls every copy"><span class="ty-pos"></span><span class="ty-txt">A · Katy's superintendent pulls every copy</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="F · The film comes out"><span class="ty-pos"></span><span class="ty-txt">F · The film comes out</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="G · Third time on the ALA most-challenged list"><span class="ty-pos"></span><span class="ty-txt">G · Third time on the ALA most-challenged list</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="C · A police union challenges it at Wando High"><span class="ty-pos"></span><span class="ty-txt">C · A police union challenges it at Wando High</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="D · The book is published and hits #1"><span class="ty-pos"></span><span class="ty-txt">D · The book is published and hits #1</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+          <li class="ty-ri" data-item="H · ROWVA&#x27;s board votes: library yes, class no"><span class="ty-pos"></span><span class="ty-txt">H · ROWVA's board votes: library yes, class no</span><span class="ty-mv"><button type="button" class="ty-up" aria-label="Move up">&#9650;</button><button type="button" class="ty-dn" aria-label="Move down">&#9660;</button></span></li>
+        </ol>
+        <div class="ty-ends"><span>&#11015; most recent</span></div>
+        <textarea class="ty-hide" data-ty="rank" data-q="Q4. Put the eight events in time order, earliest first." tabindex="-1" aria-hidden="true"></textarea></div>
+
+<details style="margin:1rem 0;border:2px dashed var(--accent-line);border-radius:.7rem;padding:.6rem 1rem">
+<summary style="cursor:pointer;font-weight:bold">🧭 Check your timeline (open after you rank)</summary>
+<svg viewBox="0 0 760 210" width="100%" style="display:block;margin:.8rem auto 0" role="img" aria-label="A timeline from 2009 to 2022. 2009: Oscar Grant, the story begins. Feb 2017: published. Nov 2017: Katy pulls it, one person decides. Jan 2018: Katy returns it with parent permission. Summer 2018: Wando keeps it after a review. Oct 2018: the film. Apr 2021: ALA list, third time. Jan 2022: ROWVA board vote, library yes, class no. Decisions are marked above the line, other events below.">
+  <g font-family="Verdana,sans-serif" text-anchor="middle" font-size="11">
+    <line x1="20" y1="105" x2="740" y2="105" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+    <g fill="var(--calm)"><circle cx="40" cy="105" r="8"/><circle cx="190" cy="105" r="8"/><circle cx="430" cy="105" r="8"/><circle cx="590" cy="105" r="8"/></g>
+    <g fill="var(--accent)"><circle cx="270" cy="105" r="9"/><circle cx="330" cy="105" r="9"/><circle cx="380" cy="105" r="9"/><circle cx="700" cy="105" r="9"/></g>
+    <g fill="var(--ink)">
+      <text x="40"  y="140" font-weight="bold">2009</text><text x="40" y="156">Oscar Grant;</text><text x="40" y="170">story begins</text>
+      <text x="190" y="140" font-weight="bold">Feb 2017</text><text x="190" y="156">published,</text><text x="190" y="170">#1 bestseller</text>
+      <text x="430" y="140" font-weight="bold">Oct 2018</text><text x="430" y="156">the film</text>
+      <text x="590" y="140" font-weight="bold">Apr 2021</text><text x="590" y="156">ALA list,</text><text x="590" y="170">3rd time</text>
+      <text x="262" y="40" font-weight="bold">Nov 2017</text><text x="262" y="56">👤 Katy pulls it</text>
+      <text x="330" y="78" font-weight="bold">Jan 2018</text><text x="330" y="92">👥 back, w/ permission</text>
+      <text x="400" y="22" font-weight="bold">Summer 2018</text><text x="400" y="38">👥 Wando keeps it</text>
+      <text x="700" y="40" font-weight="bold">Jan 2022</text><text x="700" y="56">🗳️ ROWVA vote</text><text x="700" y="70">library yes, class no</text>
+    </g>
+    <text x="380" y="200" font-size="11" fill="var(--soft)">Above the line: decisions about the book. Below: events.</text>
+  </g>
+</svg>
+</details>
+
+      <p>Now <strong>close the cards</strong> (scroll them off your screen). Your timeline, in <strong>your own words</strong>: pick the <strong>5 events</strong> that matter most to the argument. One line each: <strong>when</strong>, <strong>what happened</strong>, <strong>who decided</strong>.</p>
+
+      <p class="q"><strong>Q5.</strong> Your five-event timeline. One line per event.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; 1. ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q5. Your five-event timeline. One line per event." data-name="timeline" placeholder="Type here…" rows="3"></textarea>
+        <div class="ty-self" data-self="t7kdhh"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>Five events, in time order</span></label><label><input type="checkbox" data-own-save> <span>Each line says when</span></label><label><input type="checkbox" data-own-save> <span>Each line says who decided (or "no one decided")</span></label><label><input type="checkbox" data-own-save> <span>My own words, not the card's</span></label><p class="ty-all"></p></div></div>
+
+      <p>Look only at the <strong>who decided</strong> lines. One person. A school after a review. A district. An elected board by vote.</p>
+
+      <p class="q"><strong>Q6.</strong> Which decision was made the <strong>fairest way</strong>? Not the result you like best: the fairest <strong>process</strong>. Why?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The fairest decision was ___ because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q6. Which decision was made the fairest way? Not the result you like best: the fairest process. Why?" data-name="fair" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>Eight cards in order, your own five-line timeline, and two sentences on the fairest decision.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h3')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="honors" id="h4" data-title="Why it worried people">
+    <button class="donebar" onclick="LL.toggle('h4')">
+      <span class="tick">&#10003;</span> <strong>Part 4 &mdash; Why it worried people</strong>
+      <span class="sum" id="sum-h4"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 4 &mdash; Why it worried people</h2>
+
+      <p>First, the <strong>context</strong>. What was going on in America while this book was being written and challenged?</p>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.92rem;line-height:1.5">
+<tr><th style="padding:.5rem;text-align:left;border-bottom:3px solid var(--accent);width:50%">🕰️ What was happening in America</th><th style="padding:.5rem;text-align:left;border-bottom:3px solid var(--accent)">📖 What happens in the book</th></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">2009–2016: several police killings of unarmed Black people, some filmed on phones, are argued about on TV and online. The Black Lives Matter movement begins in 2013.</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Starr, 16, is in the car when a police officer shoots her unarmed friend Khalil during a traffic stop.</td></tr>
+<tr><td style="padding:.5rem;border-bottom:1px solid var(--line)">Many Americans also strongly support their local police, and worry that a few bad cases get blamed on every officer.</td><td style="padding:.5rem;border-bottom:1px solid var(--line)">Starr's uncle, whom she loves, is a police officer. The book shows him too.</td></tr>
+<tr><td style="padding:.5rem">2020: huge protests after George Floyd is killed by a Minneapolis officer. More schools add books about race, and challenges rise.</td><td style="padding:.5rem">Starr has to decide whether to speak up in public about what she saw, and what it might cost her.</td></tr>
+</table>
+
+      <p>Now the <strong>three concerns</strong> people raised, in their strongest form, and what the book's defenders said back.</p>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.7rem;margin:1rem 0;font-family:Verdana,sans-serif;font-size:.9rem;line-height:1.5">
+<div style="border:2px solid var(--warn-line);border-radius:.7rem;padding:.7rem;background:var(--warn-soft)"><b>1 · 🤬 Language and content</b><br>Strong swearing and drug dealing on the page. The ALA recorded it as challenged for drug use, profanity, and being "pervasively vulgar" (2017). <b>Worry:</b> too adult for 12- to 14-year-olds, and in Katy it was in junior high libraries.</div>
+<div style="border:2px solid var(--warn-line);border-radius:.7rem;padding:.7rem;background:var(--warn-soft)"><b>2 · 👮 How police are shown</b><br>The Wando police union said the book could make students distrust officers. <b>Worry:</b> one fictional shooting gets read as the truth about all police.</div>
+<div style="border:2px solid var(--warn-line);border-radius:.7rem;padding:.7rem;background:var(--warn-soft)"><b>3 · 🙋 Who chose this?</b><br>At ROWVA, parents and board members said they hadn't known the book was being taught; it wasn't in the written curriculum. <b>Worry:</b> families never got a say.</div>
+<div style="border:2px solid var(--calm-line);border-radius:.7rem;padding:.7rem;background:var(--calm-soft)"><b>🛡️ What defenders said</b><br>Teens should be able to read about real debates through a teen's eyes, including both Starr and her police-officer uncle. Many students said they finally saw themselves in a book. A family that objects can choose another book without taking it from everyone.</div>
+</div>
+
+      <p>Two students explained concern 2. Read both. One stops at a feeling. One has the <strong>middle</strong>: <strong>because</strong> (why <em>these</em> people reacted, in <em>that</em> year) → <strong>so</strong> (what they wanted).</p>
+
+      <p class="q"><strong>Q7.</strong> Which explanation of concern 2 is stronger?</p>
+      <div class="abox ty-box" data-ty-box="judge"><p class="lab">Pick the stronger one</p>
+        <div class="ty-judge">
+          <div class="ty-card" data-v="A"><span class="ty-lab">Version A</span><p>The police union objected because the book shows a police officer shooting an unarmed teenager, and they did not like how that made police officers look to students.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+          <div class="ty-card" data-v="B"><span class="ty-lab">Version B</span><p>Because the book came out while real shootings were in the news, the union feared students would treat Khalil's story as true of every officer, so it wanted the book off the list.</p><button type="button" class="ty-btn">This one is stronger</button></div>
+        </div>
+        <textarea class="ty-hide" data-ty="judge" data-q="Q7. Which explanation of concern 2 is stronger?" tabindex="-1" aria-hidden="true"></textarea></div>
+
+      <p class="q"><strong>Q8.</strong> What does the stronger one do that the other one doesn't?</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Version ___ is stronger because it ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q8. What does the stronger one do that the other one doesn&#x27;t?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p>Your turn. <strong>Pick concern 1 or concern 3</strong> (your choice). Explain it like an investigator: <strong>when</strong> it came up, <strong>who</strong> raised it, and the <strong>because → so</strong> middle. You don't have to agree with it. You have to explain it so well that the person who raised it would nod.</p>
+
+      <p class="q"><strong>Q9.</strong> Explain concern 1 or concern 3 in 3–5 sentences, in your own words.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; Because ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q9. Explain concern 1 or concern 3 in 3–5 sentences, in your own words." data-name="concern" placeholder="Type here…" rows="3"></textarea>
+        <div class="ty-self" data-self="1nts7so"><p class="ty-lab">&#9989; Before you move on, check:</p><label><input type="checkbox" data-own-save> <span>I said WHEN it came up (the context)</span></label><label><input type="checkbox" data-own-save> <span>I said WHO raised it</span></label><label><input type="checkbox" data-own-save> <span>I wrote the because → so middle</span></label><label><input type="checkbox" data-own-save> <span>Only words I can point to are in quotation marks</span></label><p class="ty-all"></p></div></div>
+      <div class="model" data-model>
+        <button type="button" class="btn model-btn" disabled>Write yours first &mdash; then unlock a model</button>
+        <div class="model-body" hidden><p class="lab">A model answer &mdash; compare it with yours, don't copy it</p>
+          <p>In 2017, the book was in Katy's junior high libraries, where some readers were only 12. Because one parent believed students that young weren't ready for strong swearing and drug dealing, he worried the library was giving adult content to children without asking families, so he asked the board to remove it. The superintendent agreed and pulled it before any review.</p></div>
+      </div>
+
+      <p class="q"><strong>Q10.</strong> Look at the model. Name one move you'd steal, <strong>or</strong> one thing yours does better.</p>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; One move: ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q10. Look at the model. Name one move you&#x27;d steal, or one thing yours does better." placeholder="Type here…"></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>One pick with a sentence on why, and a paragraph on one concern with the because → so middle.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h4')">Next part &rarr;</button></div>
+    </div>
+  </section>
+
+  <section class="stage" data-part="honors" id="h5" data-title="The other side, first look">
+    <button class="donebar" onclick="LL.toggle('h5')">
+      <span class="tick">&#10003;</span> <strong>Part 5 &mdash; The other side, first look</strong>
+      <span class="sum" id="sum-h5"></span>
+    </button>
+    <div class="stage-body">
+      <h2>Part 5 &mdash; The other side, first look</h2>
+
+      <div class="live"><p class="lab">&#127897;&#65039; Out loud with Sean</p>
+        <p>Two minutes, out loud. Sean plays a board member who sits at the OTHER end of the scale from her Q1 dot, and makes the best case he can (calm, reasonable, no strawman). She just listens and asks one question. Then she writes Q12.</p>
+      </div>
+
+      <p class="q"><strong>Q11.</strong> Talked it through out loud with a "board member".</p>
+      <div class="abox"><p class="lab">My answer</p>
+        <input type="text" autocomplete="off" spellcheck="false" data-q="Q11. Talked it through out loud with a &quot;board member&quot;." data-said placeholder="Type here…"></div>
+
+      <p class="q"><strong>Q12.</strong> The <strong>one sentence</strong> you'd least want to hear from a board member who disagrees with you: the hardest <strong>true</strong> point against your gut verdict.</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="gut"><p class="lab">Your gut verdict (Dec 17)</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; The hardest thing they could say is ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q12. The one sentence you&#x27;d least want to hear from a board member who disagrees with you: the hardest true point against your gut verdict." data-name="steelseed" placeholder="Type here…" rows="3"></textarea></div>
+
+      <p class="q"><strong>Q13.</strong> In one sentence: has anything in the case file moved your dot from Q1? Which way, and what moved it?</p>
+      <div class="echo">
+        <div class="echo-card" data-echo="gut"><p class="lab">Your gut verdict (Dec 17)</p><p class="echo-text">(not written yet)</p></div>
+      </div>
+      <div class="stems"><p class="lab">Sentence starters &mdash; use them if you want</p>
+        <p>&bull; My dot ____.</p>
+        <p style="color:var(--soft);font-size:.88rem;margin-top:.5rem;">You don't have to use these.</p></div>
+      <div class="abox"><p class="lab">My answer</p>
+        <textarea data-q="Q13. In one sentence: has anything in the case file moved your dot from Q1? Which way, and what moved it?" placeholder="Type here…" rows="3"></textarea></div>
+
+      <div class="done-look"><p class="lab">Done looks like</p>
+        <p>The talk done and your one hardest sentence written.</p></div>
+
+      <div class="row"><button class="btn go" onclick="LL.finish('h5')">Done with this part &rarr;</button></div>
+    </div>
+  </section>
+
+  <!-- =================== REFERENCE SHEET =================== -->
+  <details class="sheet" id="sheet">
+    <summary>Words for a book hearing &mdash; open this any time</summary>
+    <table>
+      <tr><td class="h">Challenge</td><td>Someone formally asks a school or library to remove or limit a book.</td></tr>
+      <tr><td class="h">Ban / removal</td><td>The book is actually taken off a reading list, out of a classroom, or out of a library.</td></tr>
+      <tr><td class="h">Restriction</td><td>The book stays, with a condition: a parent's permission, older grades only, or library but not class.</td></tr>
+      <tr><td class="h">Review committee</td><td>A group (teachers, librarians, parents) that reads the whole book and recommends what to do.</td></tr>
+      <tr><td class="h">School board</td><td>Elected community members who vote on school rules. At a hearing, people speak to them.</td></tr>
+      <tr><td class="h">Context</td><td>What was happening in the world when the book came out, and when it was challenged.</td></tr>
+    </table>
+    <p style="font-size:.94rem;margin:.85rem 0 0;"><strong>The essential question:</strong> Who gets to decide which ideas are dangerous? You don't answer it today. Today you build the case file. In Part 2 you speak at the hearing.</p>
+  </details>
+
+  <!-- =================== TURN IN =================== -->
+  <section class="stage" id="turnin">
+    <div class="stage-body">
+      <div class="turnin">
+        <h2>Turn this in</h2>
+        <p class="lede" id="turninLede">One button. It collects every part — ready to paste into Canvas.</p>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn big" id="copyAll">📋 Copy everything</button>
+          <button class="btn ghost" id="showPrev">Show me what gets copied</button>
+        </div>
+        <div class="fb" id="copyFb" role="status" aria-live="polite"></div>
+        <div class="preview" id="preview">
+          <textarea id="previewText" readonly aria-label="What will be copied"></textarea>
+          <p class="tip">If the button didn't work, click in this box, select everything (Ctrl+A), and copy (Ctrl+C).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const LESSON = "Honors English 9A · Lesson 7";
+const LESSON_ID = "ENG9AH-L07";
+
+/* Outcomes carry stable IDs so they can be matched one-to-one against the
+   Canvas outcomes on the assignment. NEVER renumber. */
+const OUTCOMES = {
+  "O1": "Demonstrate the skills necessary to do independent research and creative projects and present their work. [Research and Creative Skills]",
+  "O2": "Explain how a book's historical and cultural context shaped the controversy around it.",
+  "O3": "Explain a concern in my own words, with the middle step (because → so), quoting only words that are really in the source."
+};
+
+/* One source of truth for the times — same order and same numbers as the
+   teacher's run sheet and Section 1's Canvas block. */
+const AGENDA = [
+  { label:"Catch up & get set", mins:4 },
+  { label:"Your gut verdict", mins:4, part:"honors" },
+  { label:"Pick your book", mins:3, part:"honors" },
+  { label:"Build the timeline", mins:15, part:"honors" },
+  { label:"Why it worried people", mins:17, part:"honors" },
+  { label:"The other side, first look", mins:7, part:"honors" }
+];
+
+/* One entry per Canvas assignment. */
+const PARTS = {
+  honors: { title: "Honors Extension", sub: "The Banned Book Hearing, Part 1: build the case file before you take a side.", sheet: true, outcomes: ["O1", "O2", "O3"] }
+};
+
+const REWARDS = {
+  h1:{star:"★",msg:"Gut verdict on the record. Detectives write down their first guess so they can see what the evidence changes."},
+  h2:{star:"★",msg:"Book chosen. Every one of these has been fought over at real school board meetings."},
+  h3:{star:"★",msg:"Case file built. You can now tell the story of this fight in order, and you know who made each call."},
+  h4:{star:"★",msg:"You explained a real concern the way an investigator would: who raised it, when, and why it made sense to them."},
+  h5:{star:"★",msg:"You just did the hardest thing in any argument: you said the other side's best point out loud. That's what the honors challenge in Part 2 is built on."}
+};
+/* The last stage of whichever part is showing always says "go turn it in",
+   so these never have to know which one comes last. */
+
+/* Puzzle pictures for guide.js, one per part in turn. */
+const PUZZLE = [{"src": "../../assets/puzzles/hearing-room.svg", "alt": "A storybook school board hearing room: a curved wooden board desk with three empty chairs and microphones, a speaker's podium in the middle with a closed book standing on it, rows of colourful audience chairs, and tall windows with a blue sky"}];
+
+/* No KEYS on this lesson — nothing here needs a character the
+   student's keyboard cannot type. */
+</script>
+<script src="../../assets/theme.js"></script>
+<script src="../../assets/lesson.js"></script>
+<script src="../../assets/guide.js"></script>
+<script>const SHAPE = "case";</script>
+<script src="../../assets/play.js"></script>
+<script src="../../assets/types.js"></script>
+<script src="../../assets/student.js"></script>
+</body>
+</html>
